@@ -190,7 +190,11 @@
   const SUPABASE_ANON_KEY = 'sb_publishable_p98_Nik0ZMavdTalBkmFfQ_njhe7ScS';
 
   const CATALOGO_FIJO = 'MAKE';
-  const IMG_FOLDER = window.location.protocol === 'file:' ? 'img/' : '/make/img/';
+  const IMG_FOLDER = window.location.protocol === 'file:'
+    ? 'img/'
+    : (window.location.pathname.includes('/make')
+        ? window.location.pathname.replace(/\/make.*$/, '/make/img/')
+        : 'img/');
 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   let productosMake = [];
@@ -363,9 +367,30 @@
     return `
       <div class="img-box">
         <img src="${escapeHtml(src)}" alt="${escapeHtml(altTexto || '')}" loading="lazy"
-             onerror="this.parentElement.innerHTML='<div class=\\'no-img\\'>Imagen no disponible<br><small>${escapeHtml(nombreArchivo)}</small></div>'" />
+             data-orig="${escapeHtml(nombreArchivo)}"
+             onerror="reintentarImagen(this)" />
       </div>
     `;
+  }
+
+  function reintentarImagen(img) {
+    const intento = Number(img.dataset.intento || 0);
+    const srcActual = img.getAttribute('src') || '';
+
+    if (intento === 0) {
+      img.dataset.intento = '1';
+      if (srcActual.endsWith('.JPG')) {
+        img.src = srcActual.slice(0, -4) + '.jpg';
+        return;
+      }
+      if (srcActual.endsWith('.jpg')) {
+        img.src = srcActual.slice(0, -4) + '.JPG';
+        return;
+      }
+    }
+
+    const nombre = img.dataset.orig || '';
+    img.parentElement.innerHTML = `<div class="no-img">Imagen no disponible<br><small>${escapeHtml(nombre)}</small></div>`;
   }
 
   function resolverRutaImagen(nombre) {
@@ -373,7 +398,7 @@
     if (!limpio) return null;
     if (/^https?:\/\//i.test(limpio)) return limpio;
 
-    const conExtension = /\.[a-z0-9]{2,5}$/i.test(limpio) ? limpio : `${limpio}.jpg`;
+    const conExtension = /\.[a-z0-9]{2,5}$/i.test(limpio) ? limpio : `${limpio}.JPG`;
     return `${IMG_FOLDER}${conExtension}`;
   }
 
