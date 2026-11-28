@@ -185,46 +185,79 @@
 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   let productosMake = [];
+  let mapaOrdenCategorias = new Map();
 
   // ==========================================
-  // 2. CARGA INICIAL DESDE SUPABASE
+  // 2. ORDEN DINÁMICO DESDE SUPABASE
+  // ==========================================
+  function normalizarCategoria(cat) {
+    return (cat || '').trim() || 'Sin categoría';
+  }
+
+  function compararCategorias(a, b) {
+    const normA = normalizarCategoria(a).toLowerCase();
+    const normB = normalizarCategoria(b).toLowerCase();
+    const oa = mapaOrdenCategorias.has(normA) ? mapaOrdenCategorias.get(normA) : 999999;
+    const ob = mapaOrdenCategorias.has(normB) ? mapaOrdenCategorias.get(normB) : 999999;
+
+    if (oa !== ob) return oa - ob;
+    return a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
+  }
+
+  // ==========================================
+  // 3. CARGA INICIAL DESDE SUPABASE
   // ==========================================
   async function iniciar() {
-    const { data, error } = await db
-      .from('productos')
-      .select('id, catalogo, categoria, familia, imagen, codigo, descripcion, precio, cuadro')
-      .ilike('catalogo', CATALOGO_FIJO)
-      .order('categoria', { ascending: true })
-      .order('familia', { ascending: true })
-      .order('codigo', { ascending: true });
+    const [resProductos, resOrden] = await Promise.all([
+      db.from('productos')
+        .select('id, catalogo, categoria, familia, imagen, codigo, descripcion, precio, cuadro')
+        .ilike('catalogo', CATALOGO_FIJO)
+        .order('categoria', { ascending: true })
+        .order('familia', { ascending: true })
+        .order('codigo', { ascending: true }),
+      db.from('orden_categorias')
+        .select('categoria, orden')
+        .ilike('catalogo', CATALOGO_FIJO)
+        .order('orden', { ascending: true })
+    ]);
 
-    if (error) {
+    if (resProductos.error) {
       document.getElementById('contenedorPrincipal').innerHTML =
-        `<div class="state-box" style="color:#dc2626;">Error al cargar el catálogo: ${escapeHtml(error.message)}</div>`;
+        `<div class="state-box" style="color:#dc2626;">Error al cargar el catálogo: ${escapeHtml(resProductos.error.message)}</div>`;
       return;
     }
 
-    productosMake = data || [];
+    mapaOrdenCategorias = new Map();
+    if (!resOrden.error && resOrden.data) {
+      resOrden.data.forEach(r => {
+        const clave = (r.categoria || '').trim().toLowerCase();
+        if (clave) mapaOrdenCategorias.set(clave, Number(r.orden));
+      });
+    }
+
+    productosMake = resProductos.data || [];
     poblarSelectCategorias();
     renderizarCatalogo();
   }
 
   function poblarSelectCategorias() {
-    const categorias = [...new Set(productosMake.map(p => p.categoria || 'Sin categoría'))].sort();
+    const categorias = [...new Set(productosMake.map(p => normalizarCategoria(p.categoria)))]
+      .sort(compararCategorias);
+
     const selectCategoria = document.getElementById('selectCategoria');
     selectCategoria.innerHTML = '<option value="">Todas las categorías</option>' +
       categorias.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   }
 
   // ==========================================
-  // 3. AGRUPACIÓN POR FAMILIA Y RENDERIZADO
+  // 4. AGRUPACIÓN POR FAMILIA Y RENDERIZADO
   // ==========================================
   function renderizarCatalogo() {
     const catCategoria = document.getElementById('selectCategoria').value;
     const texto = document.getElementById('inputBuscar').value.toLowerCase().trim();
 
     const filtrados = productosMake.filter(p => {
-      const categoriaNorm = p.categoria || 'Sin categoría';
+      const categoriaNorm = normalizarCategoria(p.categoria);
       if (catCategoria && categoriaNorm !== catCategoria) return false;
       if (!texto) return true;
 
@@ -245,14 +278,16 @@
 
     const porCategoria = new Map();
     filtrados.forEach(p => {
-      const cat = p.categoria || 'Sin categoría';
+      const cat = normalizarCategoria(p.categoria);
       if (!porCategoria.has(cat)) porCategoria.set(cat, []);
       porCategoria.get(cat).push(p);
     });
 
+    const categoriasOrdenadas = Array.from(porCategoria.keys()).sort(compararCategorias);
     let htmlFinal = '';
 
-    porCategoria.forEach((itemsCategoria, nombreCategoria) => {
+    categoriasOrdenadas.forEach(nombreCategoria => {
+      const itemsCategoria = porCategoria.get(nombreCategoria);
       const bloques = construirBloquesDeTarjeta(itemsCategoria);
 
       htmlFinal += `
@@ -342,7 +377,7 @@
   }
 
   // ==========================================
-  // 4. UTILIDADES DE IMAGEN, CUADRO Y PRECIO
+  // 5. UTILIDADES DE IMAGEN, CUADRO Y PRECIO
   // ==========================================
   function renderCajaImagen(nombreArchivo, altTexto) {
     const src = resolverRutaImagen(nombreArchivo);
