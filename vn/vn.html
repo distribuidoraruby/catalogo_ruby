@@ -42,23 +42,6 @@
       .header-right { display: none; }
     }
 
-    /* Controles de filtro */
-    .controls-bar {
-      background: #fff; border-bottom: 1px solid var(--border); padding: 12px 20px;
-      position: sticky; top: 56px; z-index: 15;
-    }
-    .controls-inner {
-      max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap;
-      gap: 10px; align-items: center;
-    }
-    select, input[type="search"] {
-      padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
-      font-size: 0.92rem; background: #fff; color: var(--text);
-    }
-    select:focus, input[type="search"]:focus { outline: none; border-color: var(--accent); }
-    input[type="search"] { flex: 1; min-width: 220px; }
-    .count-label { font-size: 0.85rem; color: var(--muted); white-space: nowrap; margin-left: auto; }
-
     /* Banner superior */
     .banner-wrap {
       max-width: 1280px; margin: 18px auto 0; padding: 0 20px;
@@ -165,18 +148,6 @@
       <div class="header-right"></div>
     </div>
   </header>
-
-  <div class="controls-bar">
-    <div class="controls-inner">
-      <select id="selectCategoria" onchange="renderizarCatalogo()">
-        <option value="">Todas las categorías</option>
-      </select>
-
-      <input type="search" id="inputBuscar" placeholder="Buscar por código, descripción o familia..." oninput="renderizarCatalogo()" />
-
-      <span class="count-label" id="contadorItems"></span>
-    </div>
-  </div>
 
   <div class="banner-wrap" id="bannerWrap" style="display:none;">
     <div class="banner-box">
@@ -286,48 +257,21 @@
     }
 
     productosVn = resProductos.data || [];
-    poblarSelectCategorias();
     renderizarCatalogo();
-  }
-
-  function poblarSelectCategorias() {
-    const categorias = [...new Set(productosVn.map(p => normalizarCategoria(p.categoria)))]
-      .sort(compararCategorias);
-
-    const selectCategoria = document.getElementById('selectCategoria');
-    selectCategoria.innerHTML = '<option value="">Todas las categorías</option>' +
-      categorias.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   }
 
   // ==========================================
   // 4. AGRUPACIÓN POR FAMILIA Y RENDERIZADO
   // ==========================================
   function renderizarCatalogo() {
-    const catCategoria = document.getElementById('selectCategoria').value;
-    const texto = document.getElementById('inputBuscar').value.toLowerCase().trim();
-
-    const filtrados = productosVn.filter(p => {
-      const categoriaNorm = normalizarCategoria(p.categoria);
-      if (catCategoria && categoriaNorm !== catCategoria) return false;
-      if (!texto) return true;
-
-      return (
-        (p.codigo || '').toLowerCase().includes(texto) ||
-        (p.descripcion || '').toLowerCase().includes(texto) ||
-        (p.familia || '').toLowerCase().includes(texto)
-      );
-    });
-
-    document.getElementById('contadorItems').textContent = `${filtrados.length} artículos`;
-
     const main = document.getElementById('contenedorPrincipal');
-    if (!filtrados.length) {
-      main.innerHTML = '<div class="state-box">No se encontraron productos en VN con ese filtro.</div>';
+    if (!productosVn.length) {
+      main.innerHTML = '<div class="state-box">No hay productos cargados en VN.</div>';
       return;
     }
 
     const porCategoria = new Map();
-    filtrados.forEach(p => {
+    productosVn.forEach(p => {
       const cat = normalizarCategoria(p.categoria);
       if (!porCategoria.has(cat)) porCategoria.set(cat, []);
       porCategoria.get(cat).push(p);
