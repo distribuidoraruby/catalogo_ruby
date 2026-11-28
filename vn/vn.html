@@ -59,6 +59,19 @@
     input[type="search"] { flex: 1; min-width: 220px; }
     .count-label { font-size: 0.85rem; color: var(--muted); white-space: nowrap; margin-left: auto; }
 
+    /* Banner superior */
+    .banner-wrap {
+      max-width: 1280px; margin: 18px auto 0; padding: 0 20px;
+    }
+    .banner-box {
+      width: 100%; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      background: #fff;
+    }
+    .banner-box img {
+      width: 100%; height: auto; display: block;
+    }
+
     /* Contenedor y secciones por categoría */
     main { max-width: 1280px; margin: 0 auto; padding: 20px; }
     .cat-section { margin-bottom: 24px; }
@@ -165,6 +178,12 @@
     </div>
   </div>
 
+  <div class="banner-wrap" id="bannerWrap" style="display:none;">
+    <div class="banner-box">
+      <img id="imgBanner" alt="Banner Catálogo VN" onerror="reintentarBanner(this)" />
+    </div>
+  </div>
+
   <main id="contenedorPrincipal">
     <div class="state-box">Cargando catálogo VN...</div>
   </main>
@@ -177,6 +196,8 @@
   const SUPABASE_ANON_KEY = 'sb_publishable_p98_Nik0ZMavdTalBkmFfQ_njhe7ScS';
 
   const CATALOGO_FIJO = 'VN';
+  const BANNER_IMG = 'banner.jpg';
+
   const IMG_FOLDER = window.location.protocol === 'file:'
     ? 'img/'
     : (window.location.pathname.includes('/vn')
@@ -188,8 +209,35 @@
   let mapaOrdenCategorias = new Map();
 
   // ==========================================
-  // 2. ORDEN DINÁMICO DESDE SUPABASE
+  // 2. BANNER Y ORDEN DINÁMICO
   // ==========================================
+  function cargarBanner() {
+    const src = resolverRutaImagen(BANNER_IMG);
+    if (!src) return;
+    const img = document.getElementById('imgBanner');
+    img.src = src;
+    document.getElementById('bannerWrap').style.display = 'block';
+  }
+
+  function reintentarBanner(img) {
+    const intento = Number(img.dataset.intento || 0);
+    const srcActual = img.getAttribute('src') || '';
+
+    if (intento === 0) {
+      img.dataset.intento = '1';
+      if (srcActual.endsWith('.jpg')) {
+        img.src = srcActual.slice(0, -4) + '.JPG';
+        return;
+      }
+      if (srcActual.endsWith('.JPG')) {
+        img.src = srcActual.slice(0, -4) + '.jpg';
+        return;
+      }
+    }
+
+    document.getElementById('bannerWrap').style.display = 'none';
+  }
+
   function normalizarCategoria(cat) {
     return (cat || '').trim() || 'Sin categoría';
   }
@@ -208,6 +256,8 @@
   // 3. CARGA INICIAL DESDE SUPABASE
   // ==========================================
   async function iniciar() {
+    cargarBanner();
+
     const [resProductos, resOrden] = await Promise.all([
       db.from('productos')
         .select('id, catalogo, categoria, familia, imagen, codigo, descripcion, precio, cuadro')
