@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Catálogo MAKE</title>
+  <title>MAKE - Distribuidora Ruby</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -11,9 +11,6 @@
       --card: #ffffff;
       --primary: #0f172a;
       --accent: #2563eb;
-      --offer: #dc2626;
-      --new: #16a34a;
-      --highlight: #d97706;
       --text: #1e293b;
       --muted: #64748b;
       --border: #e2e8f0;
@@ -24,20 +21,31 @@
 
     /* Barra superior fija */
     header {
-      background: var(--primary); color: #fff; padding: 16px 20px;
+      background: var(--primary); color: #fff; padding: 14px 20px;
       position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
     }
     .header-inner {
-      max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap;
-      justify-content: space-between; align-items: center; gap: 12px;
+      max-width: 1280px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
     }
-    header h1 { margin: 0; font-size: 1.3rem; letter-spacing: -0.01em; }
-    .subtitle { font-size: 0.82rem; color: #94a3b8; }
+    .header-left h1 {
+      margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: 0.03em;
+    }
+    .header-center {
+      font-size: 1.25rem; font-weight: 700; letter-spacing: 0.06em;
+      text-align: center; color: #f8fafc;
+    }
+    @media (max-width: 640px) {
+      .header-inner {
+        display: flex; flex-direction: column; text-align: center; gap: 4px;
+      }
+      .header-right { display: none; }
+    }
 
     /* Controles de filtro */
     .controls-bar {
       background: #fff; border-bottom: 1px solid var(--border); padding: 12px 20px;
-      position: sticky; top: 62px; z-index: 15;
+      position: sticky; top: 56px; z-index: 15;
     }
     .controls-inner {
       max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap;
@@ -77,29 +85,6 @@
       transition: transform 0.15s, box-shadow 0.15s;
     }
     .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
-
-    /* Variantes visuales según columna "cuadro" */
-    .card.cuadro-destacado, .card.cuadro-destacada {
-      border: 2px solid var(--highlight);
-      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.14);
-    }
-    .card.cuadro-oferta {
-      border: 2px solid var(--offer);
-    }
-    .card.cuadro-nuevo, .card.cuadro-nueva {
-      border: 2px solid var(--new);
-    }
-    .card.cuadro-compacto .img-box { height: 150px; }
-
-    .ribbon {
-      position: absolute; top: 10px; right: 10px; z-index: 2;
-      padding: 3px 9px; border-radius: 99px; font-size: 0.72rem;
-      font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
-      background: var(--primary); color: #fff;
-    }
-    .cuadro-oferta .ribbon { background: var(--offer); }
-    .cuadro-nuevo .ribbon, .cuadro-nueva .ribbon { background: var(--new); }
-    .cuadro-destacado .ribbon, .cuadro-destacada .ribbon { background: var(--highlight); }
 
     /* Imagen */
     .img-box {
@@ -159,10 +144,11 @@
 
   <header>
     <div class="header-inner">
-      <div>
-        <h1>Catálogo MAKE</h1>
-        <div class="subtitle">Precios y disponibilidad actualizados</div>
+      <div class="header-left">
+        <h1>MAKE</h1>
       </div>
+      <div class="header-center">DISTRIBUIDORA RUBY</div>
+      <div class="header-right"></div>
     </div>
   </header>
 
@@ -318,10 +304,9 @@
   }
 
   function renderTarjetaIndividual(p) {
-    const { claseCuadro, ribbonHtml } = obtenerEstiloCuadro(p.cuadro);
+    const { claseCuadro } = obtenerEstiloCuadro(p.cuadro);
     return `
       <article class="card ${claseCuadro}">
-        ${ribbonHtml}
         ${renderCajaImagen(p.imagen, p.descripcion)}
         <div class="card-body">
           <div class="code-tag">Cód. ${escapeHtml(p.codigo)}</div>
@@ -333,7 +318,7 @@
   }
 
   function renderTarjetaFamilia(grupo) {
-    const { claseCuadro, ribbonHtml } = obtenerEstiloCuadro(grupo.cuadro);
+    const { claseCuadro } = obtenerEstiloCuadro(grupo.cuadro);
     const filasHtml = grupo.items.map(it => `
       <tr>
         <td class="fam-code">${escapeHtml(it.codigo)}</td>
@@ -344,7 +329,6 @@
 
     return `
       <article class="card ${claseCuadro}">
-        ${ribbonHtml}
         ${renderCajaImagen(grupo.imagen, grupo.nombre)}
         <div class="family-header">
           <h3 class="family-title">${escapeHtml(grupo.nombre)}</h3>
@@ -404,19 +388,13 @@
 
   function obtenerEstiloCuadro(cuadroRaw) {
     const val = (cuadroRaw || '').trim();
-    if (!val) return { claseCuadro: '', ribbonHtml: '' };
+    if (!val) return { claseCuadro: '' };
 
     const slug = val.toLowerCase()
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-');
 
-    const ocultarRibbon = ['simple', 'normal', 'compacto', 'lista-familia'].includes(slug);
-    const ribbonHtml = ocultarRibbon ? '' : `<span class="ribbon">${escapeHtml(val)}</span>`;
-
-    return {
-      claseCuadro: `cuadro-${slug}`,
-      ribbonHtml
-    };
+    return { claseCuadro: `cuadro-${slug}` };
   }
 
   function formatearPrecio(valor) {
