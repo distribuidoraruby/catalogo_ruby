@@ -67,7 +67,7 @@
     main {
       max-width: 1200px;
       margin: 0 auto;
-      padding: 22px 16px 48px;
+      padding: 20px 14px 48px;
     }
 
     .toolbar {
@@ -89,11 +89,12 @@
       border: none;
       border-radius: 8px;
       padding: 9px 15px;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       transition: background 0.15s, transform 0.1s, opacity 0.15s;
     }
@@ -109,8 +110,8 @@
     .btn-save {
       background: var(--primary);
       color: #fff;
-      padding: 7px 12px;
-      font-size: 0.82rem;
+      padding: 8px 13px;
+      font-size: 0.84rem;
     }
     .btn-save:hover:not(:disabled) { background: #1e293b; }
     .btn-save.pendiente {
@@ -121,9 +122,10 @@
       background: #eff6ff;
       color: #1d4ed8;
       border: 1px solid #bfdbfe;
-      padding: 6px 10px;
-      font-size: 0.8rem;
+      padding: 7px 11px;
+      font-size: 0.82rem;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .btn-copy:hover { background: #dbeafe; }
     .btn-copy.copiado {
@@ -136,19 +138,20 @@
       background: #f8fafc;
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 6px 9px;
-      font-size: 0.8rem;
+      padding: 7px 10px;
+      font-size: 0.82rem;
       text-decoration: none;
       border-radius: 8px;
       font-weight: 600;
+      flex-shrink: 0;
     }
     .btn-open:hover { background: #e2e8f0; }
 
     .btn-del {
       background: transparent;
       color: var(--muted);
-      padding: 7px 9px;
-      font-size: 0.82rem;
+      padding: 8px 10px;
+      font-size: 0.85rem;
     }
     .btn-del:hover {
       background: #fee2e2;
@@ -156,10 +159,10 @@
     }
 
     select, input[type="text"] {
-      padding: 7px 10px;
+      padding: 8px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 16px;
       background: #fff;
       color: var(--text);
     }
@@ -173,13 +176,12 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-      overflow-x: auto;
+      overflow: hidden;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 780px;
     }
 
     th {
@@ -190,14 +192,17 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       text-align: left;
-      padding: 12px 14px;
+      padding: 12px 12px;
       border-bottom: 1px solid var(--border);
     }
 
     td {
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-bottom: 1px solid #f1f5f9;
       vertical-align: middle;
+    }
+    td::before {
+      display: none;
     }
     tr:last-child td { border-bottom: none; }
     tr.fila-nueva { background: #fff7ed; }
@@ -207,22 +212,22 @@
       background: #0f172a;
       color: #fff;
       font-weight: 700;
-      font-size: 0.8rem;
-      padding: 4px 10px;
+      font-size: 0.82rem;
+      padding: 5px 10px;
       border-radius: 6px;
       letter-spacing: 0.03em;
     }
 
     .input-mult {
-      width: 96px;
+      width: 82px;
       font-weight: 700;
-      text-align: right;
+      text-align: left;
       font-variant-numeric: tabular-nums;
     }
 
     .input-notas {
       width: 100%;
-      min-width: 170px;
+      min-width: 150px;
     }
 
     .link-box {
@@ -232,26 +237,78 @@
     }
     .link-url {
       font-family: ui-monospace, Consolas, monospace;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: #334155;
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 6px 8px;
+      padding: 7px 9px;
       max-width: 340px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .link-placeholder {
-      font-size: 0.82rem;
+    .link-vacio {
       color: var(--muted);
-      font-style: italic;
+      font-size: 0.85rem;
     }
 
     .acciones-cell {
       white-space: nowrap;
       text-align: right;
+    }
+
+    /* Vista adaptada a celular: Catálogo y Mul. arriba lado a lado, Copiar justo debajo a la izquierda */
+    @media (max-width: 720px) {
+      thead { display: none; }
+      table, tbody { display: block; width: 100%; }
+      tr {
+        display: grid;
+        grid-template-columns: 1fr 110px;
+        gap: 8px 10px;
+        padding: 14px;
+        border-bottom: 2px solid var(--border);
+        align-items: end;
+      }
+      tr:last-child { border-bottom: none; }
+      td {
+        display: block;
+        padding: 0;
+        border-bottom: none;
+      }
+      td:nth-child(1) { grid-column: 1; }
+      td:nth-child(2) { grid-column: 2; }
+      td:nth-child(3),
+      td:nth-child(4),
+      td:nth-child(5) {
+        grid-column: 1 / -1;
+      }
+      td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      td.acciones-cell::before { display: none; }
+      select, .input-mult, .input-notas {
+        width: 100%;
+      }
+      .link-url {
+        flex: 1;
+        max-width: none;
+      }
+      .acciones-cell {
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+        padding-top: 10px;
+        border-top: 1px dashed var(--border);
+      }
+      .acciones-cell .btn-save { flex: 1; }
     }
 
     .estado-msg {
@@ -262,9 +319,13 @@
       position: fixed;
       bottom: 20px;
       right: 20px;
+      left: 20px;
+      max-width: 360px;
+      margin: 0 auto;
+      text-align: center;
       background: var(--primary);
       color: #fff;
-      padding: 10px 16px;
+      padding: 11px 16px;
       border-radius: 8px;
       font-size: 0.88rem;
       font-weight: 600;
@@ -306,10 +367,10 @@
       <table>
         <thead>
           <tr>
-            <th style="width: 150px;">Catálogo</th>
-            <th style="width: 130px;">Multiplicador</th>
+            <th style="width: 135px;">Catálogo</th>
+            <th style="width: 98px;">Mul.</th>
             <th>Link</th>
-            <th style="width: 240px;">Notas</th>
+            <th style="width: 230px;">Notas</th>
             <th style="width: 135px; text-align: right;">Acciones</th>
           </tr>
         </thead>
@@ -460,23 +521,23 @@
 
     return `
       <tr class="fila-nueva" id="nueva-${fila.tempId}">
-        <td>
+        <td data-label="Catálogo">
           <select id="cat-nueva-${fila.tempId}" onchange="actualizarTemp(${fila.tempId}, 'catalogo', this.value)">
             ${opciones}
           </select>
         </td>
-        <td>
+        <td data-label="Mul.">
           <input type="text" inputmode="decimal" class="input-mult" id="mult-nueva-${fila.tempId}"
-                 placeholder="1,79" value="${escapeHtml(fila.multiplicador)}"
+                 value="${escapeHtml(fila.multiplicador)}"
                  oninput="actualizarTemp(${fila.tempId}, 'multiplicador', this.value)"
                  onkeydown="if(event.key==='Enter') guardarNueva(${fila.tempId})" />
         </td>
-        <td>
-          <span class="link-placeholder">Se genera al guardar...</span>
+        <td data-label="Link">
+          <span class="link-vacio">—</span>
         </td>
-        <td>
+        <td data-label="Notas">
           <input type="text" class="input-notas" id="notas-nueva-${fila.tempId}"
-                 placeholder="Ej: Comercio, Público..." value="${escapeHtml(fila.notas)}"
+                 value="${escapeHtml(fila.notas)}"
                  oninput="actualizarTemp(${fila.tempId}, 'notas', this.value)"
                  onkeydown="if(event.key==='Enter') guardarNueva(${fila.tempId})" />
         </td>
@@ -494,25 +555,25 @@
 
     return `
       <tr id="fila-${item.id}">
-        <td>
+        <td data-label="Catálogo">
           <span class="cat-badge">${escapeHtml((item.catalogo || '').toUpperCase())}</span>
         </td>
-        <td>
+        <td data-label="Mul.">
           <input type="text" inputmode="decimal" class="input-mult" id="mult-${item.id}"
                  value="${escapeHtml(multTexto)}"
                  oninput="marcarPendiente(${item.id})"
                  onkeydown="if(event.key==='Enter') guardarExistente(${item.id})" />
         </td>
-        <td>
+        <td data-label="Link">
           <div class="link-box">
-            <span class="link-url" title="${escapeHtml(url)}">${escapeHtml(url)}</span>
             <button class="btn btn-copy" id="btn-copy-${item.id}" onclick="copiarLink(${item.id}, '${escapeHtml(url)}')">Copiar</button>
+            <span class="link-url" title="${escapeHtml(url)}">${escapeHtml(url)}</span>
             <a class="btn-open" href="${escapeHtml(url)}" target="_blank" title="Abrir catálogo">↗</a>
           </div>
         </td>
-        <td>
+        <td data-label="Notas">
           <input type="text" class="input-notas" id="notas-${item.id}"
-                 placeholder="Sin notas" value="${escapeHtml(item.notas || '')}"
+                 value="${escapeHtml(item.notas || '')}"
                  oninput="marcarPendiente(${item.id})"
                  onkeydown="if(event.key==='Enter') guardarExistente(${item.id})" />
         </td>
@@ -540,8 +601,6 @@
     });
 
     renderizarTabla();
-    const inputMult = document.getElementById(`mult-nueva-${tempId}`);
-    if (inputMult) inputMult.focus();
   }
 
   function actualizarTemp(tempId, campo, valor) {
@@ -560,7 +619,7 @@
 
     const mult = parsearMultiplicador(fila.multiplicador);
     if (!mult) {
-      mostrarToast('Ingresá un multiplicador válido (ej: 1,79)');
+      mostrarToast('Ingresá un valor válido en Mul.');
       document.getElementById(`mult-nueva-${tempId}`)?.focus();
       return;
     }
@@ -608,7 +667,7 @@
     const mult = parsearMultiplicador(inputMult?.value);
 
     if (!mult) {
-      mostrarToast('Ingresá un multiplicador válido (ej: 1,79)');
+      mostrarToast('Ingresá un valor válido en Mul.');
       inputMult?.focus();
       return;
     }
@@ -633,7 +692,7 @@
 
     const btn = document.getElementById(`btn-save-${id}`);
     if (btn) btn.classList.remove('pendiente');
-    mostrarToast('Cambios guardados (el link se mantiene)');
+    mostrarToast('Cambios guardados');
   }
 
   async function eliminarLista(id) {
@@ -666,7 +725,7 @@
           btn.classList.remove('copiado');
         }, 2000);
       }
-      mostrarToast('Link copiado para pegar en WhatsApp');
+      mostrarToast('Link copiado');
     } catch {
       mostrarToast('No se pudo copiar automáticamente');
     }
@@ -689,5 +748,4 @@
   iniciar();
 </script>
 </body>
-  </html>
-  
+</html>
