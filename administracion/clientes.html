@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clientes - Distribuidora Ruby</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f172a;
+      --accent: #ea580c;
+      --accent-hover: #c2410c;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 9px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-left h1 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .header-center {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-align: center;
+      color: #f8fafc;
+    }
+    @media (max-width: 640px) {
+      .header-inner {
+        display: flex;
+        flex-direction: column;
+        text-align: center;
+        gap: 2px;
+      }
+      .header-right { display: none; }
+    }
+
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px 12px 48px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .search-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .search-group input {
+      width: 210px;
+      padding: 7px 9px;
+      font-size: 0.88rem;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 8px 13px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    .btn-edit {
+      background: #f8fafc;
+      color: var(--primary);
+      border: 1px solid #cbd5e1;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .btn-edit:hover { background: #e2e8f0; }
+
+    .btn-wa {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 6px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .btn-wa:hover { background: #bbf7d0; }
+
+    .btn-del {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 8px;
+      font-size: 0.84rem;
+    }
+    .btn-del:hover {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    select, input[type="text"], input[type="search"], input[type="email"], textarea {
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+      font-size: 0.88rem;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+    tr.inactivo td { opacity: 0.6; }
+
+    .cliente-nombre {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.92rem;
+    }
+    .cliente-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tel-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .tel-num {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.83rem;
+      color: var(--text);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-activo {
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .badge-inactivo {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .badge-iva {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .acciones-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .estado-msg {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Modal para agregar / editar cliente */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 40;
+    }
+    .modal-backdrop.abierto { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 4px 8px;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px) {
+      .modal-body { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding-top: 4px;
+    }
+    .check-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: #f8fafc;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      left: 20px;
+      max-width: 340px;
+      margin: 0 auto;
+      text-align: center;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="header-left">
+        <h1>CLIENTES</h1>
+      </div>
+      <div class="header-center">DISTRIBUIDORA RUBY</div>
+      <div class="header-right"></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button class="btn btn-primary" onclick="abrirModalNuevo()">+ Agregar</button>
+
+        <label class="search-group">
+          Buscar:
+          <input type="search" id="filtroTexto" oninput="renderizarTabla()" />
+        </label>
+
+        <select id="filtroLocalidad" onchange="renderizarTabla()">
+          <option value="">Todas las localidades</option>
+        </select>
+
+        <select id="filtroEstado" onchange="renderizarTabla()">
+          <option value="activos">Solo activos</option>
+          <option value="todos">Todos</option>
+          <option value="inactivos">Inactivos</option>
+        </select>
+      </div>
+
+      <span class="estado-msg" id="estadoCarga">Cargando clientes...</span>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Teléfono</th>
+            <th>Localidad / Domicilio</th>
+            <th>IVA / Documento</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyClientes">
+          <tr>
+            <td colspan="6" style="text-align:center; padding:32px; color:#64748b;">Cargando...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Modal Agregar / Editar Cliente -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="cerrarSiFondo(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitulo">Nuevo cliente</h2>
+        <button class="modal-close" onclick="cerrarModal()">✕</button>
+      </div>
+
+      <form id="formCliente" onsubmit="guardarCliente(event)">
+        <div class="modal-body">
+          <div class="field full">
+            <label for="fNombre">Nombre o Comercio *</label>
+            <input type="text" id="fNombre" required />
+          </div>
+
+          <div class="field">
+            <label for="fTelefono">Teléfono / WhatsApp</label>
+            <input type="text" id="fTelefono" />
+          </div>
+
+          <div class="field">
+            <label for="fEmail">Correo electrónico</label>
+            <input type="email" id="fEmail" />
+          </div>
+
+          <div class="field">
+            <label for="fCondicionIva">Condición de IVA</label>
+            <select id="fCondicionIva">
+              <option value="Consumidor final">Consumidor final</option>
+              <option value="IVA responsable inscripto">IVA responsable inscripto</option>
+              <option value="Monotributo">Monotributo</option>
+              <option value="Exento">Exento</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="fTipoId">Tipo de documento</label>
+            <select id="fTipoId">
+              <option value="">Sin especificar</option>
+              <option value="DNI">DNI</option>
+              <option value="CUIT">CUIT</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="fIdentificacion">Número de DNI / CUIT</label>
+            <input type="text" id="fIdentificacion" />
+          </div>
+
+          <div class="field">
+            <label for="fProvincia">Provincia</label>
+            <input type="text" id="fProvincia" />
+          </div>
+
+          <div class="field">
+            <label for="fLocalidad">Localidad</label>
+            <input type="text" id="fLocalidad" />
+          </div>
+
+          <div class="field">
+            <label for="fCodigoPostal">Código postal</label>
+            <input type="text" id="fCodigoPostal" />
+          </div>
+
+          <div class="field full">
+            <label for="fDomicilio">Domicilio</label>
+            <input type="text" id="fDomicilio" />
+          </div>
+
+          <div class="field full">
+            <label for="fNotas">Notas</label>
+            <textarea rows="2" id="fNotas"></textarea>
+          </div>
+
+          <div class="field full">
+            <label class="check-row">
+              <input type="checkbox" id="fActivo" checked />
+              Cliente activo
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnGuardarModal">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  // ==========================================
+  // 1. CONFIGURACIÓN
+  // ==========================================
+  const SUPABASE_URL = 'https://szxqtdakmcmkuqgwjnhd.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_p98_Nik0ZMavdTalBkmFfQ_njhe7ScS';
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let clientes = [];
+  let editandoId = null;
+
+  // ==========================================
+  // 2. CARGA Y ORDENAMIENTO
+  // ==========================================
+  function ordenarClientes() {
+    clientes.sort((a, b) =>
+      String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' })
+    );
+  }
+
+  async function iniciar() {
+    const { data, error } = await db
+      .from('clientes')
+      .select('id, nombre, tipo_identificacion, identificacion, condicion_iva, telefono, provincia, localidad, codigo_postal, domicilio, email, notas, activo, created_at')
+      .order('nombre', { ascending: true });
+
+    if (error) {
+      document.getElementById('estadoCarga').textContent = 'Error al cargar';
+      document.getElementById('tbodyClientes').innerHTML =
+        `<tr><td colspan="6" style="color:#dc2626; padding:24px;">Error: ${escapeHtml(error.message)}</td></tr>`;
+      return;
+    }
+
+    clientes = data || [];
+    ordenarClientes();
+    actualizarFiltroLocalidades();
+    renderizarTabla();
+  }
+
+  function actualizarFiltroLocalidades() {
+    const sel = document.getElementById('filtroLocalidad');
+    const actual = sel.value;
+
+    const mapaLocs = new Map();
+    clientes.forEach(c => {
+      const raw = (c.localidad || '').trim();
+      if (!raw) return;
+      const key = raw.toLowerCase();
+      if (!mapaLocs.has(key)) mapaLocs.set(key, raw);
+    });
+
+    const listaLocs = Array.from(mapaLocs.entries())
+      .sort((a, b) => a[1].localeCompare(b[1], 'es', { sensitivity: 'base' }));
+
+    sel.innerHTML = '<option value="">Todas las localidades</option>' +
+      listaLocs.map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`).join('');
+
+    sel.value = actual;
+  }
+
+  // ==========================================
+  // 3. RENDERIZADO DE TABLA
+  // ==========================================
+  function renderizarTabla() {
+    const texto = (document.getElementById('filtroTexto').value || '').trim().toLowerCase();
+    const locFiltro = document.getElementById('filtroLocalidad').value;
+    const estadoFiltro = document.getElementById('filtroEstado').value;
+    const tbody = document.getElementById('tbodyClientes');
+
+    const filtrados = clientes.filter(c => {
+      if (estadoFiltro === 'activos' && !c.activo) return false;
+      if (estadoFiltro === 'inactivos' && c.activo) return false;
+
+      if (locFiltro && (c.localidad || '').trim().toLowerCase() !== locFiltro) return false;
+
+      if (!texto) return true;
+      return (
+        (c.nombre || '').toLowerCase().includes(texto) ||
+        (c.telefono || '').toLowerCase().includes(texto) ||
+        (c.localidad || '').toLowerCase().includes(texto) ||
+        (c.domicilio || '').toLowerCase().includes(texto) ||
+        (c.identificacion || '').toLowerCase().includes(texto) ||
+        (c.notas || '').toLowerCase().includes(texto)
+      );
+    });
+
+    document.getElementById('estadoCarga').textContent = `${filtrados.length} cliente(s)`;
+
+    if (!filtrados.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" style="text-align:center; padding:34px; color:#64748b;">
+            No se encontraron clientes con ese filtro.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtrados.map(c => renderFilaCliente(c)).join('');
+  }
+
+  function renderFilaCliente(c) {
+    const waUrl = construirLinkWhatsApp(c.telefono);
+    const bloqueTel = c.telefono
+      ? `<div class="tel-box">
+           <span class="tel-num">${escapeHtml(c.telefono)}</span>
+           ${waUrl ? `<a class="btn-wa" href="${escapeHtml(waUrl)}" target="_blank" title="Abrir WhatsApp">WhatsApp</a>` : ''}
+         </div>`
+      : '<span class="cliente-sub">—</span>';
+
+    const partesLugar = [c.localidad, c.provincia].filter(Boolean).join(', ');
+    const bloqueLugar = (partesLugar || c.domicilio)
+      ? `<div>${escapeHtml(partesLugar || '—')}</div>
+         ${c.domicilio ? `<div class="cliente-sub">${escapeHtml(c.domicilio)}${c.codigo_postal ? ` (CP ${escapeHtml(c.codigo_postal)})` : ''}</div>` : ''}`
+      : '<span class="cliente-sub">—</span>';
+
+    const docTexto = [c.tipo_identificacion, c.identificacion].filter(Boolean).join(' ');
+    const bloqueFiscal = `
+      ${c.condicion_iva ? `<span class="badge badge-iva">${escapeHtml(c.condicion_iva)}</span>` : ''}
+      ${docTexto ? `<div class="cliente-sub">${escapeHtml(docTexto)}</div>` : ''}
+    `;
+
+    const badgeEstado = c.activo
+      ? '<span class="badge badge-activo">Activo</span>'
+      : '<span class="badge badge-inactivo">Inactivo</span>';
+
+    return `
+      <tr class="${c.activo ? '' : 'inactivo'}">
+        <td>
+          <div class="cliente-nombre">${escapeHtml(c.nombre)}</div>
+          ${c.notas ? `<div class="cliente-sub">${escapeHtml(c.notas)}</div>` : ''}
+        </td>
+        <td>${bloqueTel}</td>
+        <td>${bloqueLugar}</td>
+        <td>${bloqueFiscal || '<span class="cliente-sub">—</span>'}</td>
+        <td>${badgeEstado}</td>
+        <td>
+          <div class="acciones-box">
+            <button class="btn btn-edit" onclick="abrirModalEditar(${c.id})">Editar</button>
+            <button class="btn btn-del" title="Eliminar cliente" onclick="eliminarCliente(${c.id})">🗑</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function construirLinkWhatsApp(telefono) {
+    const digitos = String(telefono || '').replace(/\D+/g, '');
+    if (digitos.length < 8) return null;
+
+    let numero = digitos;
+    if (numero.startsWith('0')) numero = numero.slice(1);
+    if (!numero.startsWith('54')) {
+      numero = '549' + numero;
+    }
+    return `https://wa.me/${numero}`;
+  }
+
+  // ==========================================
+  // 4. MODAL ALTA / EDICIÓN Y GUARDADO
+  // ==========================================
+  function abrirModalNuevo() {
+    editandoId = null;
+    document.getElementById('modalTitulo').textContent = 'Nuevo cliente';
+    document.getElementById('formCliente').reset();
+    document.getElementById('fCondicionIva').value = 'Consumidor final';
+    document.getElementById('fProvincia').value = 'Mendoza';
+    document.getElementById('fActivo').checked = true;
+    document.getElementById('modalBackdrop').classList.add('abierto');
+    document.getElementById('fNombre').focus();
+  }
+
+  function abrirModalEditar(id) {
+    const c = clientes.find(x => x.id === id);
+    if (!c) return;
+
+    editandoId = id;
+    document.getElementById('modalTitulo').textContent = 'Editar cliente';
+    document.getElementById('fNombre').value = c.nombre || '';
+    document.getElementById('fTelefono').value = c.telefono || '';
+    document.getElementById('fEmail').value = c.email || '';
+    document.getElementById('fCondicionIva').value = c.condicion_iva || 'Consumidor final';
+    document.getElementById('fTipoId').value = c.tipo_identificacion || '';
+    document.getElementById('fIdentificacion').value = c.identificacion || '';
+    document.getElementById('fProvincia').value = c.provincia || '';
+    document.getElementById('fLocalidad').value = c.localidad || '';
+    document.getElementById('fCodigoPostal').value = c.codigo_postal || '';
+    document.getElementById('fDomicilio').value = c.domicilio || '';
+    document.getElementById('fNotas').value = c.notas || '';
+    document.getElementById('fActivo').checked = Boolean(c.activo);
+
+    document.getElementById('modalBackdrop').classList.add('abierto');
+    document.getElementById('fNombre').focus();
+  }
+
+  function cerrarModal() {
+    document.getElementById('modalBackdrop').classList.remove('abierto');
+    editandoId = null;
+  }
+
+  function cerrarSiFondo(e) {
+    if (e.target.id === 'modalBackdrop') cerrarModal();
+  }
+
+  function limpiarTexto(val) {
+    const s = String(val || '').trim();
+    return s === '' ? null : s;
+  }
+
+  async function guardarCliente(e) {
+    e.preventDefault();
+    const nombre = (document.getElementById('fNombre').value || '').trim();
+    if (!nombre) {
+      mostrarToast('Ingresá el nombre del cliente');
+      return;
+    }
+
+    const payload = {
+      nombre,
+      telefono: limpiarTexto(document.getElementById('fTelefono').value),
+      email: limpiarTexto(document.getElementById('fEmail').value),
+      condicion_iva: limpiarTexto(document.getElementById('fCondicionIva').value),
+      tipo_identificacion: limpiarTexto(document.getElementById('fTipoId').value),
+      identificacion: limpiarTexto(document.getElementById('fIdentificacion').value),
+      provincia: limpiarTexto(document.getElementById('fProvincia').value),
+      localidad: limpiarTexto(document.getElementById('fLocalidad').value),
+      codigo_postal: limpiarTexto(document.getElementById('fCodigoPostal').value),
+      domicilio: limpiarTexto(document.getElementById('fDomicilio').value),
+      notas: limpiarTexto(document.getElementById('fNotas').value),
+      activo: document.getElementById('fActivo').checked
+    };
+
+    const btn = document.getElementById('btnGuardarModal');
+    btn.disabled = true;
+
+    if (editandoId === null) {
+      const { data, error } = await db
+        .from('clientes')
+        .insert([payload])
+        .select()
+        .single();
+
+      btn.disabled = false;
+      if (error) {
+        mostrarToast('Error al crear: ' + error.message);
+        return;
+      }
+
+      clientes.push(data);
+      ordenarClientes();
+      actualizarFiltroLocalidades();
+      cerrarModal();
+      renderizarTabla();
+      mostrarToast('Cliente agregado');
+    } else {
+      const { data, error } = await db
+        .from('clientes')
+        .update(payload)
+        .eq('id', editandoId)
+        .select()
+        .single();
+
+      btn.disabled = false;
+      if (error) {
+        mostrarToast('Error al actualizar: ' + error.message);
+        return;
+      }
+
+      const idx = clientes.findIndex(x => x.id === editandoId);
+      if (idx !== -1) clientes[idx] = data;
+      ordenarClientes();
+      actualizarFiltroLocalidades();
+      cerrarModal();
+      renderizarTabla();
+      mostrarToast('Cliente actualizado');
+    }
+  }
+
+  async function eliminarCliente(id) {
+    const c = clientes.find(x => x.id === id);
+    if (!confirm(`¿Eliminar a "${c?.nombre || 'este cliente'}"?`)) return;
+
+    const { error } = await db
+      .from('clientes')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      mostrarToast('Error al eliminar: ' + error.message);
+      return;
+    }
+
+    clientes = clientes.filter(x => x.id !== id);
+    actualizarFiltroLocalidades();
+    renderizarTabla();
+    mostrarToast('Cliente eliminado');
+  }
+
+  function mostrarToast(texto) {
+    const el = document.getElementById('toast');
+    el.textContent = texto;
+    el.classList.add('visible');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('visible'), 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  iniciar();
+</script>
+</body>
+</html>
