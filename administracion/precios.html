@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Listas de Precios - Distribuidora Ruby</title>
+  <title>Precios por Categoría - Distribuidora Ruby</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -34,7 +34,7 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
     .header-inner {
-      max-width: 1180px;
+      max-width: 960px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -65,7 +65,7 @@
     }
 
     main {
-      max-width: 1180px;
+      max-width: 960px;
       margin: 0 auto;
       padding: 16px 12px 48px;
     }
@@ -76,7 +76,7 @@
       gap: 10px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
     .toolbar-left {
       display: flex;
@@ -93,22 +93,10 @@
       color: var(--muted);
     }
     .search-group input {
-      width: 190px;
+      width: 180px;
       padding: 7px 9px;
       font-size: 0.88rem;
     }
-
-    .ayuda-bar {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 14px;
-    }
-    .ayuda-bar strong { color: var(--text); }
 
     .btn {
       border: none;
@@ -135,8 +123,8 @@
     .btn-save {
       background: var(--primary);
       color: #fff;
-      padding: 7px 12px;
-      font-size: 0.82rem;
+      padding: 7px 11px;
+      font-size: 0.8rem;
       white-space: nowrap;
     }
     .btn-save:hover:not(:disabled) { background: #1e293b; }
@@ -156,7 +144,7 @@
     }
 
     input[type="text"], input[type="search"] {
-      padding: 7px 9px;
+      padding: 6px 8px;
       border: 1px solid #cbd5e1;
       border-radius: 7px;
       font-size: 15px;
@@ -185,133 +173,58 @@
     th {
       background: #f8fafc;
       color: var(--muted);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       text-align: left;
-      padding: 9px 10px;
+      padding: 10px 10px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
-    th.th-center { text-align: center; }
-
-    .th-sort {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      padding: 4px 6px;
-      margin: -4px -6px;
-      font: inherit;
-      color: inherit;
-      text-transform: inherit;
-      letter-spacing: inherit;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-    }
-    .th-sort:hover {
-      background: #e2e8f0;
-      color: var(--primary);
-    }
-    .th-sort.activo {
-      background: #fff7ed;
-      border-color: #fdba74;
-      color: var(--accent-hover);
-    }
-    .sort-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 18px;
-      height: 18px;
-      border-radius: 4px;
-      background: #e2e8f0;
-      color: #475569;
-      font-size: 0.68rem;
-      line-height: 1;
-    }
-    .th-sort.activo .sort-icon {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .cat-dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-    .dot-almacen { background: #d97706; }
-    .dot-distribuidor { background: #0284c7; }
-    .dot-mayorista { background: #7e22ce; }
+    th.col-mul { text-align: center; }
 
     td {
-      padding: 9px 10px;
+      padding: 8px 10px;
       border-bottom: 1px solid #e2e8f0;
       vertical-align: middle;
     }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #f8fafc; }
-    tr.fila-nueva td { background: #fff7ed; }
+    tr.fila-nueva { background: #fff7ed; }
+
+    .col-mul { text-align: center; white-space: nowrap; }
+    .col-acc { width: 1%; white-space: nowrap; }
 
     .cat-badge {
       display: inline-block;
       background: #0f172a;
       color: #fff;
-      font-weight: 800;
-      font-size: 0.82rem;
-      padding: 5px 10px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 5px 9px;
       border-radius: 6px;
-      letter-spacing: 0.04em;
-    }
-    .cat-sub {
-      font-size: 0.74rem;
-      color: var(--muted);
-      margin-top: 3px;
+      letter-spacing: 0.03em;
     }
 
-    .input-cat-nombre {
-      width: 150px;
+    .input-cat {
+      width: 130px;
       font-weight: 700;
       text-transform: uppercase;
-    }
-
-    .celda-mult {
-      text-align: center;
+      font-size: 0.85rem;
     }
 
     .input-mult {
-      width: 112px;
+      width: 68px;
       font-weight: 700;
       text-align: center;
       font-variant-numeric: tabular-nums;
-      padding: 7px 6px;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .input-mult::placeholder {
-      font-weight: 500;
-      font-size: 0.78rem;
-      color: #94a3b8;
-    }
-    .input-mult.vacio {
-      background: #f8fafc;
-      border-style: dashed;
-      border-color: #cbd5e1;
-    }
-    .input-mult.vacio:focus {
-      background: #fff;
-      border-style: solid;
-      border-color: var(--accent);
+      padding: 6px 4px;
     }
 
     .acciones-box {
       display: flex;
       align-items: center;
-      gap: 6px;
-      white-space: nowrap;
+      gap: 4px;
     }
 
     .estado-msg {
@@ -356,36 +269,398 @@
   <main>
     <div class="toolbar">
       <div class="toolbar-left">
-        <button class="btn btn-primary" onclick="agregarFilaNueva()">+ Agregar catálogo</button>
+        <button class="btn btn-primary" onclick="agregarFilaNueva()">+ Agregar</button>
 
         <label class="search-group">
-          Buscar catálogo:
+          Buscar:
           <input type="search" id="filtroTexto" oninput="renderizarTabla()" />
         </label>
       </div>
 
-      <span class="estado-msg" id="estadoCarga">Cargando catálogos...</span>
-    </div>
-
-    <div class="ayuda-bar">
-      Cargá el <strong>multiplicador directo</strong> (ej. <strong>1,25</strong>) para cada categoría. Si dejás un casillero vacío, los clientes de esa categoría <strong>no verán precios ni artículos</strong> en ese catálogo.
+      <span class="estado-msg" id="estadoCarga">Cargando...</span>
     </div>
 
     <div class="table-card">
       <table>
         <thead>
           <tr>
-            <th>
-              <button type="button" class="th-sort activo" data-sort="catalogo" onclick="ordenarPor('catalogo')">
-                Catálogo <span class="sort-icon">▲</span>
-              </button>
-            </th>
-            <th class="th-center">
-              <button type="button" class="th-sort" data-sort="almacen" onclick="ordenarPor('almacen')">
-                <span class="cat-dot dot-almacen"></span> Almacén <span class="sort-icon">↕</span>
-              </button>
-            </th>
-            <th class="th-center">
-              <button type="button" class="th-sort" data-sort="distribuidor" onclick="ordenarPor('distribuidor')">
-                <span class="cat-dot dot-distribuidor"></span> Distribuidor <span class="sort-icon">↕</span>
-              </button
+            <th>Catálogo</th>
+            <th class="col-mul">Almacén</th>
+            <th class="col-mul">Distribuidor</th>
+            <th class="col-mul">Mayorista</th>
+            <th class="col-acc">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyPrecios">
+          <tr>
+            <td colspan="5" style="text-align:center; padding:32px; color:#64748b;">Cargando...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  // ==========================================
+  // 1. CONFIGURACIÓN
+  // ==========================================
+  const SUPABASE_URL = 'https://szxqtdakmcmkuqgwjnhd.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_p98_Nik0ZMavdTalBkmFfQ_njhe7ScS';
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let filas = [];
+  let filasNuevas = [];
+  let contadorTemp = 1;
+
+  // ==========================================
+  // 2. CARGA Y ORDENAMIENTO
+  // ==========================================
+  function ordenarFilas() {
+    filas.sort((a, b) =>
+      a.catalogo.localeCompare(b.catalogo, 'es', { numeric: true, sensitivity: 'base' })
+    );
+  }
+
+  async function iniciar() {
+    const [resConfig, resProductos] = await Promise.all([
+      db.from('precios_categorias')
+        .select('catalogo, almacen, distribuidor, mayorista')
+        .order('catalogo', { ascending: true }),
+      db.from('productos')
+        .select('catalogo')
+    ]);
+
+    if (resConfig.error) {
+      document.getElementById('estadoCarga').textContent = 'Error al cargar';
+      document.getElementById('tbodyPrecios').innerHTML =
+        `<tr><td colspan="5" style="color:#dc2626; padding:24px;">Error: ${escapeHtml(resConfig.error.message)}</td></tr>`;
+      return;
+    }
+
+    const catsEnProductos = new Set();
+    if (!resProductos.error && resProductos.data) {
+      resProductos.data.forEach(r => {
+        const c = (r.catalogo || '').trim().toUpperCase();
+        if (c) catsEnProductos.add(c);
+      });
+    }
+
+    const mapa = new Map();
+    (resConfig.data || []).forEach(r => {
+      const cat = (r.catalogo || '').trim().toUpperCase();
+      if (!cat) return;
+      mapa.set(cat, {
+        catalogo: cat,
+        almacen: r.almacen,
+        distribuidor: r.distribuidor,
+        mayorista: r.mayorista,
+        tieneProductos: catsEnProductos.has(cat)
+      });
+    });
+
+    catsEnProductos.forEach(cat => {
+      if (!mapa.has(cat)) {
+        mapa.set(cat, {
+          catalogo: cat,
+          almacen: null,
+          distribuidor: null,
+          mayorista: null,
+          tieneProductos: true
+        });
+      }
+    });
+
+    filas = Array.from(mapa.values());
+    ordenarFilas();
+    renderizarTabla();
+  }
+
+  function formatearInput(num) {
+    if (num === null || num === undefined || num === '') return '';
+    return String(num).replace('.', ',');
+  }
+
+  function parsearMultiplicador(texto) {
+    const raw = String(texto || '').trim();
+    if (raw === '') return { ok: true, valor: null };
+    const limpio = raw.replace(',', '.');
+    const num = Number(limpio);
+    if (Number.isNaN(num) || num <= 0) return { ok: false, valor: null };
+    return { ok: true, valor: Math.round(num * 10000) / 10000 };
+  }
+
+  function slugId(catalogo) {
+    return String(catalogo || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+  }
+
+  // ==========================================
+  // 3. RENDERIZADO
+  // ==========================================
+  function renderizarTabla() {
+    const filtro = (document.getElementById('filtroTexto').value || '').trim().toLowerCase();
+    const tbody = document.getElementById('tbodyPrecios');
+
+    const filtradas = filas.filter(f =>
+      !filtro || f.catalogo.toLowerCase().includes(filtro)
+    );
+
+    document.getElementById('estadoCarga').textContent = `${filtradas.length} catálogo(s)`;
+
+    if (!filtradas.length && !filasNuevas.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" style="text-align:center; padding:34px; color:#64748b;">
+            No hay catálogos cargados. Tocá <strong>+ Agregar</strong> para crear el primero.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    const htmlNuevas = filasNuevas.map(f => renderFilaNueva(f)).join('');
+    const htmlExistentes = filtradas.map(f => renderFilaExistente(f)).join('');
+    tbody.innerHTML = htmlNuevas + htmlExistentes;
+  }
+
+  function renderFilaNueva(f) {
+    return `
+      <tr class="fila-nueva" id="nueva-${f.tempId}">
+        <td>
+          <input type="text" class="input-cat" id="cat-nueva-${f.tempId}"
+                 placeholder="CATÁLOGO"
+                 value="${escapeHtml(f.catalogo)}"
+                 oninput="actualizarTemp(${f.tempId}, 'catalogo', this.value)"
+                 onkeydown="if(event.key==='Enter') guardarNueva(${f.tempId})" />
+        </td>
+        <td class="col-mul">
+          <input type="text" inputmode="decimal" class="input-mult" id="alm-nueva-${f.tempId}"
+                 value="${escapeHtml(f.almacen)}"
+                 oninput="actualizarTemp(${f.tempId}, 'almacen', this.value)"
+                 onkeydown="if(event.key==='Enter') guardarNueva(${f.tempId})" />
+        </td>
+        <td class="col-mul">
+          <input type="text" inputmode="decimal" class="input-mult" id="dis-nueva-${f.tempId}"
+                 value="${escapeHtml(f.distribuidor)}"
+                 oninput="actualizarTemp(${f.tempId}, 'distribuidor', this.value)"
+                 onkeydown="if(event.key==='Enter') guardarNueva(${f.tempId})" />
+        </td>
+        <td class="col-mul">
+          <input type="text" inputmode="decimal" class="input-mult" id="may-nueva-${f.tempId}"
+                 value="${escapeHtml(f.mayorista)}"
+                 oninput="actualizarTemp(${f.tempId}, 'mayorista', this.value)"
+                 onkeydown="if(event.key==='Enter') guardarNueva(${f.tempId})" />
+        </td>
+        <td class="col-acc">
+          <div class="acciones-box">
+            <button class="btn btn-save pendiente" onclick="guardarNueva(${f.tempId})">Guardar</button>
+            <button class="btn btn-del" title="Cancelar" onclick="quitarFilaNueva(${f.tempId})">✕</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function renderFilaExistente(f) {
+    const sid = slugId(f.catalogo);
+    const catEsc = escapeHtml(f.catalogo);
+
+    return `
+      <tr>
+        <td>
+          <span class="cat-badge">${catEsc}</span>
+        </td>
+        <td class="col-mul">
+          <input type="text" inputmode="decimal" class="input-mult" id="alm-${sid}"
+                 value="${escapeHtml(formatearInput(f.almacen))}"
+                 oninput="marcarPendiente('${sid}')"
+                 onkeydown="if(event.key==='Enter') guardarFila('${catEsc}')" />
+        </td>
+        <td class="col-mul">
+          <input type="text" inputmode="decimal" class="input-mult" id="dis-${sid}"
+                 value="${escapeHtml(formatearInput(f.distribuidor))}"
+                 oninput="marcarPendiente('${sid}')"
+                 onkeydown="if(event.key==='Enter') guardarFila('${catEsc}')" />
+        </td>
+        <td class="col-mul">
+          <input type="text" inputmode="decimal" class="input-mult" id="may-${sid}"
+                 value="${escapeHtml(formatearInput(f.mayorista))}"
+                 oninput="marcarPendiente('${sid}')"
+                 onkeydown="if(event.key==='Enter') guardarFila('${catEsc}')" />
+        </td>
+        <td class="col-acc">
+          <div class="acciones-box">
+            <button class="btn btn-save" id="btn-save-${sid}" onclick="guardarFila('${catEsc}')">Guardar</button>
+            <button class="btn btn-del" title="Eliminar" onclick="eliminarFila('${catEsc}')">🗑</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  // ==========================================
+  // 4. ACCIONES
+  // ==========================================
+  function agregarFilaNueva() {
+    const tempId = contadorTemp++;
+    filasNuevas.unshift({
+      tempId,
+      catalogo: '',
+      almacen: '',
+      distribuidor: '',
+      mayorista: ''
+    });
+    renderizarTabla();
+    document.getElementById(`cat-nueva-${tempId}`)?.focus();
+  }
+
+  function actualizarTemp(tempId, campo, valor) {
+    const f = filasNuevas.find(x => x.tempId === tempId);
+    if (f) f[campo] = valor;
+  }
+
+  function quitarFilaNueva(tempId) {
+    filasNuevas = filasNuevas.filter(x => x.tempId !== tempId);
+    renderizarTabla();
+  }
+
+  async function guardarNueva(tempId) {
+    const f = filasNuevas.find(x => x.tempId === tempId);
+    if (!f) return;
+
+    const catalogo = (f.catalogo || '').trim().toUpperCase();
+    if (!catalogo) {
+      mostrarToast('Ingresá el nombre del catálogo.');
+      document.getElementById(`cat-nueva-${tempId}`)?.focus();
+      return;
+    }
+
+    if (filas.some(x => x.catalogo === catalogo)) {
+      mostrarToast('Ese catálogo ya existe.');
+      return;
+    }
+
+    const rAlm = parsearMultiplicador(f.almacen);
+    if (!rAlm.ok) { mostrarToast('Valor inválido en Almacén.'); return; }
+
+    const rDis = parsearMultiplicador(f.distribuidor);
+    if (!rDis.ok) { mostrarToast('Valor inválido en Distribuidor.'); return; }
+
+    const rMay = parsearMultiplicador(f.mayorista);
+    if (!rMay.ok) { mostrarToast('Valor inválido en Mayorista.'); return; }
+
+    const { error } = await db
+      .from('precios_categorias')
+      .upsert([{
+        catalogo,
+        almacen: rAlm.valor,
+        distribuidor: rDis.valor,
+        mayorista: rMay.valor,
+        updated_at: new Date().toISOString()
+      }], { onConflict: 'catalogo' });
+
+    if (error) {
+      mostrarToast('Error al guardar: ' + error.message);
+      return;
+    }
+
+    filasNuevas = filasNuevas.filter(x => x.tempId !== tempId);
+    filas.push({
+      catalogo,
+      almacen: rAlm.valor,
+      distribuidor: rDis.valor,
+      mayorista: rMay.valor,
+      tieneProductos: false
+    });
+    ordenarFilas();
+    renderizarTabla();
+    mostrarToast('Catálogo agregado');
+  }
+
+  function marcarPendiente(sid) {
+    const btn = document.getElementById(`btn-save-${sid}`);
+    if (btn) btn.classList.add('pendiente');
+  }
+
+  async function guardarFila(catalogo) {
+    const sid = slugId(catalogo);
+    const rAlm = parsearMultiplicador(document.getElementById(`alm-${sid}`)?.value);
+    if (!rAlm.ok) { mostrarToast('Valor inválido en Almacén.'); return; }
+
+    const rDis = parsearMultiplicador(document.getElementById(`dis-${sid}`)?.value);
+    if (!rDis.ok) { mostrarToast('Valor inválido en Distribuidor.'); return; }
+
+    const rMay = parsearMultiplicador(document.getElementById(`may-${sid}`)?.value);
+    if (!rMay.ok) { mostrarToast('Valor inválido en Mayorista.'); return; }
+
+    const { error } = await db
+      .from('precios_categorias')
+      .upsert([{
+        catalogo,
+        almacen: rAlm.valor,
+        distribuidor: rDis.valor,
+        mayorista: rMay.valor,
+        updated_at: new Date().toISOString()
+      }], { onConflict: 'catalogo' });
+
+    if (error) {
+      mostrarToast('Error al actualizar: ' + error.message);
+      return;
+    }
+
+    const item = filas.find(x => x.catalogo === catalogo);
+    if (item) {
+      item.almacen = rAlm.valor;
+      item.distribuidor = rDis.valor;
+      item.mayorista = rMay.valor;
+    }
+
+    renderizarTabla();
+    mostrarToast('Cambios guardados');
+  }
+
+  async function eliminarFila(catalogo) {
+    if (!confirm(`¿Quitar los precios de "${catalogo}"?`)) return;
+
+    const { error } = await db
+      .from('precios_categorias')
+      .delete()
+      .eq('catalogo', catalogo);
+
+    if (error) {
+      mostrarToast('Error al eliminar: ' + error.message);
+      return;
+    }
+
+    const item = filas.find(x => x.catalogo === catalogo);
+    if (item && item.tieneProductos) {
+      item.almacen = null;
+      item.distribuidor = null;
+      item.mayorista = null;
+    } else {
+      filas = filas.filter(x => x.catalogo !== catalogo);
+    }
+
+    renderizarTabla();
+    mostrarToast('Catálogo actualizado');
+  }
+
+  function mostrarToast(texto) {
+    const el = document.getElementById('toast');
+    el.textContent = texto;
+    el.classList.add('visible');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('visible'), 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  iniciar();
+</script>
+</body>
+</html>
