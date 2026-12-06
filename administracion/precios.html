@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Listas de Precios - Distribuidora Ruby</title>
+  <title>Precios por Categoría - Distribuidora Ruby</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -34,7 +34,7 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
     .header-inner {
-      max-width: 1180px;
+      max-width: 1320px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -65,7 +65,7 @@
     }
 
     main {
-      max-width: 1180px;
+      max-width: 1320px;
       margin: 0 auto;
       padding: 16px 12px 48px;
     }
@@ -133,22 +133,19 @@
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 
     .btn-save {
-      background: var(--primary);
+      background: var(--success);
       color: #fff;
       padding: 7px 12px;
       font-size: 0.82rem;
       white-space: nowrap;
     }
-    .btn-save:hover:not(:disabled) { background: #1e293b; }
-    .btn-save.pendiente {
-      background: var(--success);
-    }
+    .btn-save:hover:not(:disabled) { background: #15803d; }
 
     .btn-del {
       background: transparent;
       color: var(--muted);
       padding: 7px 8px;
-      font-size: 0.84rem;
+      font-size: 0.9rem;
     }
     .btn-del:hover {
       background: #fee2e2;
@@ -249,12 +246,12 @@
     .dot-mayorista { background: #7e22ce; }
 
     td {
-      padding: 9px 10px;
+      padding: 10px;
       border-bottom: 1px solid #e2e8f0;
       vertical-align: middle;
     }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #f8fafc; }
+    tr:hover td { background: #fafbfd; }
     tr.fila-nueva td { background: #fff7ed; }
 
     .cat-badge {
@@ -262,7 +259,7 @@
       background: #0f172a;
       color: #fff;
       font-weight: 800;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       padding: 5px 10px;
       border-radius: 6px;
       letter-spacing: 0.04em;
@@ -270,7 +267,7 @@
     .cat-sub {
       font-size: 0.74rem;
       color: var(--muted);
-      margin-top: 3px;
+      margin-top: 4px;
     }
 
     .input-cat-nombre {
@@ -279,32 +276,200 @@
       text-transform: uppercase;
     }
 
+    /* Caja de control por categoría */
     .celda-mult {
-      text-align: center;
+      min-width: 225px;
+      vertical-align: top;
     }
-
-    .input-mult {
-      width: 112px;
-      font-weight: 700;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-      padding: 7px 6px;
+    .mult-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
       transition: background 0.15s, border-color 0.15s;
     }
-    .input-mult::placeholder {
-      font-weight: 500;
-      font-size: 0.78rem;
-      color: #94a3b8;
-    }
-    .input-mult.vacio {
-      background: #f8fafc;
-      border-style: dashed;
+    .mult-card.habilitado {
+      background: #ffffff;
       border-color: #cbd5e1;
     }
-    .input-mult.vacio:focus {
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .switch-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      user-select: none;
+      cursor: pointer;
+    }
+    .mult-card.habilitado .switch-label {
+      color: var(--success);
+    }
+
+    /* Interruptor (Switch) */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: background 0.2s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
       background: #fff;
-      border-style: solid;
-      border-color: var(--accent);
+      border-radius: 50%;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider {
+      background: var(--success);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(16px);
+    }
+
+    /* Stepper - / input / + */
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-step {
+      width: 32px;
+      height: 32px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: var(--primary);
+      border-radius: 7px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .btn-step:hover { background: #e2e8f0; }
+    .btn-step:active { transform: scale(0.95); }
+
+    .input-mult {
+      width: 100%;
+      min-width: 68px;
+      height: 32px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 6px;
+    }
+
+    /* Botones rápidos (presets) */
+    .presets-row {
+      display: flex;
+      gap: 4px;
+      justify-content: space-between;
+    }
+    .btn-preset {
+      flex: 1;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 5px;
+      padding: 3px 2px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-preset:hover {
+      background: #e2e8f0;
+      color: var(--primary);
+    }
+    .btn-preset.activo {
+      background: #fff7ed;
+      border-color: #fb923c;
+      color: var(--accent-hover);
+    }
+
+    /* Vista previa en vivo */
+    .preview-line {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      background: #f1f5f9;
+      border-radius: 5px;
+      padding: 3px 6px;
+      white-space: nowrap;
+    }
+    .preview-line strong {
+      color: var(--primary);
+    }
+    .preview-pct {
+      color: #15803d;
+      font-weight: 800;
+    }
+    .preview-pct.baja {
+      color: #b45309;
+    }
+
+    .bloqueado-msg {
+      font-size: 0.76rem;
+      color: #94a3b8;
+      text-align: center;
+      padding: 14px 4px;
+    }
+
+    /* Estado de guardado por fila */
+    .save-status {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .save-status.idle {
+      color: #94a3b8;
+      background: #f8fafc;
+    }
+    .save-status.saving {
+      color: #b45309;
+      background: #fef3c7;
+    }
+    .save-status.saved {
+      color: #15803d;
+      background: #dcfce7;
+    }
+    .save-status.error {
+      color: #dc2626;
+      background: #fee2e2;
     }
 
     .acciones-box {
@@ -368,7 +533,7 @@
     </div>
 
     <div class="ayuda-bar">
-      Cargá el <strong>multiplicador directo</strong> (ej. <strong>1,25</strong>) para cada categoría. Si dejás un casillero vacío, los clientes de esa categoría <strong>no verán precios ni artículos</strong> en ese catálogo.
+      Activá cada categoría con el interruptor y ajustá el multiplicador con <strong>− / +</strong>, los atajos rápidos o escribiendo directo. <strong>Los cambios se guardan solos</strong> al instante.
     </div>
 
     <div class="table-card">
@@ -395,7 +560,7 @@
                 <span class="cat-dot dot-mayorista"></span> Mayorista <span class="sort-icon">↕</span>
               </button>
             </th>
-            <th>Acciones</th>
+            <th>Estado</th>
           </tr>
         </thead>
         <tbody id="tbodyPrecios">
@@ -416,6 +581,8 @@
   const SUPABASE_URL = 'https://szxqtdakmcmkuqgwjnhd.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_p98_Nik0ZMavdTalBkmFfQ_njhe7ScS';
 
+  const PRESETS = [1.00, 1.20, 1.30, 1.50];
+
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let filas = [];
@@ -423,6 +590,11 @@
   let contadorTemp = 1;
   let sortCol = 'catalogo';
   let sortDir = 'asc';
+
+  // Recuerda el último valor antes de apagar un interruptor
+  const memoriaValores = {};
+  // Timers de guardado automático por catálogo
+  const timersGuardado = {};
 
   // ==========================================
   // 2. INICIALIZACIÓN Y ORDENAMIENTO
@@ -458,14 +630,14 @@
       if (!cat) return;
       mapa.set(cat, {
         catalogo: cat,
-        almacen: r.almacen,
-        distribuidor: r.distribuidor,
-        mayorista: r.mayorista,
-        cantProductos: conteoProductos.get(cat) || 0
+        almacen: r.almacen !== null ? Number(r.almacen) : null,
+        distribuidor: r.distribuidor !== null ? Number(r.distribuidor) : null,
+        mayorista: r.mayorista !== null ? Number(r.mayorista) : null,
+        cantProductos: conteoProductos.get(cat) || 0,
+        status: 'idle'
       });
     });
 
-    // Asegurar que todo catálogo cargado en productos aparezca también acá
     conteoProductos.forEach((cant, cat) => {
       if (!mapa.has(cat)) {
         mapa.set(cat, {
@@ -473,7 +645,8 @@
           almacen: null,
           distribuidor: null,
           mayorista: null,
-          cantProductos: cant
+          cantProductos: cant,
+          status: 'idle'
         });
       }
     });
@@ -510,11 +683,9 @@
 
   function compararFilas(a, b) {
     const mult = sortDir === 'asc' ? 1 : -1;
-
     if (sortCol === 'catalogo') {
       return a.catalogo.localeCompare(b.catalogo, 'es', { numeric: true, sensitivity: 'base' }) * mult;
     }
-
     const va = a[sortCol] === null || a[sortCol] === undefined ? -1 : Number(a[sortCol]);
     const vb = b[sortCol] === null || b[sortCol] === undefined ? -1 : Number(b[sortCol]);
     if (va !== vb) return (va - vb) * mult;
@@ -522,23 +693,50 @@
   }
 
   // ==========================================
-  // 3. FORMATEO Y VALIDACIÓN DE MULTIPLICADORES
+  // 3. FORMATEO Y CÁLCULOS EN VIVO
   // ==========================================
-  function formatearInput(num) {
-    if (num === null || num === undefined || num === '') return '';
-    return String(num).replace('.', ',');
+  function formatearNumeroAR(num, decimalesMin = 2, decimalesMax = 4) {
+    if (num === null || num === undefined || Number.isNaN(Number(num))) return '';
+    return Number(num).toLocaleString('es-AR', {
+      minimumFractionDigits: decimalesMin,
+      maximumFractionDigits: decimalesMax
+    });
   }
 
-  function parsearMultiplicadorOpcional(texto) {
-    const raw = String(texto || '').trim();
-    if (raw === '') return { ok: true, valor: null };
+  function formatearInputMultiplicador(num) {
+    if (num === null || num === undefined || num === '') return '';
+    const n = Number(num);
+    if (Number.isNaN(n)) return '';
+    // Si tiene 0, 1 o 2 decimales, mostrar con 2 decimales (ej: 2 -> 2,00; 1.25 -> 1,25)
+    const str = String(n);
+    const decs = str.includes('.') ? str.split('.')[1].length : 0;
+    const minDec = decs <= 2 ? 2 : decs;
+    return n.toLocaleString('es-AR', {
+      useGrouping: false,
+      minimumFractionDigits: minDec,
+      maximumFractionDigits: 4
+    });
+  }
 
-    const limpio = raw.replace(',', '.');
+  function parsearTextoMultiplicador(texto) {
+    const raw = String(texto || '').trim();
+    if (raw === '') return null;
+    const limpio = raw.replace(/\./g, '').replace(',', '.');
     const num = Number(limpio);
-    if (Number.isNaN(num) || num <= 0) {
-      return { ok: false, valor: null };
+    if (Number.isNaN(num) || num <= 0) return null;
+    return Math.round(num * 10000) / 10000;
+  }
+
+  function generarHtmlPreview(valor) {
+    const num = Number(valor);
+    if (!valor || Number.isNaN(num) || num <= 0) {
+      return '<span style="color:#dc2626;">Ingresá un valor mayor a 0</span>';
     }
-    return { ok: true, valor: Math.round(num * 10000) / 10000 };
+    const pct = Math.round((num - 1) * 1000) / 10;
+    const pctTexto = (pct > 0 ? '+' : '') + pct.toLocaleString('es-AR', { maximumFractionDigits: 1 }) + '%';
+    const clasePct = pct < 0 ? 'preview-pct baja' : 'preview-pct';
+    const ejemplo = Math.round(1000 * num).toLocaleString('es-AR');
+    return `<span class="${clasePct}">${pctTexto}</span> · $1.000 → <strong>$${ejemplo}</strong>`;
   }
 
   function slugId(catalogo) {
@@ -546,7 +744,7 @@
   }
 
   // ==========================================
-  // 4. RENDERIZADO
+  // 4. RENDERIZADO DE TABLA Y CONTROLES
   // ==========================================
   function renderizarTabla() {
     const filtro = (document.getElementById('filtroTexto').value || '').trim().toLowerCase();
@@ -575,120 +773,310 @@
 
   function renderFilaNueva(f) {
     return `
-      <tr class="fila-nueva" id="nueva-${f.tempId}">
+      <tr class="fila-nueva">
         <td>
           <input type="text" class="input-cat-nombre" id="cat-nueva-${f.tempId}"
                  placeholder="Ej: ALGABO"
                  value="${escapeHtml(f.catalogo)}"
-                 oninput="actualizarTemp(${f.tempId}, 'catalogo', this.value)"
-                 onkeydown="if(event.key==='Enter') guardarNueva(${f.tempId})" />
+                 oninput="actualizarTemp(${f.tempId}, this.value)"
+                 onkeydown="if(event.key==='Enter') crearCatalogoNuevo(${f.tempId})" />
+          <div class="cat-sub">Nuevo catálogo</div>
         </td>
-        <td class="celda-mult">
-          <input type="text" inputmode="decimal" class="input-mult ${f.almacen ? '' : 'vacio'}"
-                 id="alm-nueva-${f.tempId}" placeholder="Sin acceso"
-                 value="${escapeHtml(f.almacen)}"
-                 oninput="actualizarTemp(${f.tempId}, 'almacen', this.value, this)"
-                 onkeydown="if(event.key==='Enter') guardarNueva(${f.tempId})" />
-        </td>
-        <td class="celda-mult">
-          <input type="text" inputmode="decimal" class="input-mult ${f.distribuidor ? '' : 'vacio'}"
-                 id="dis-nueva-${f.tempId}" placeholder="Sin acceso"
-                 value="${escapeHtml(f.distribuidor)}"
-                 oninput="actualizarTemp(${f.tempId}, 'distribuidor', this.value, this)"
-                 onkeydown="if(event.key==='Enter') guardarNueva(${f.tempId})" />
-        </td>
-        <td class="celda-mult">
-          <input type="text" inputmode="decimal" class="input-mult ${f.mayorista ? '' : 'vacio'}"
-                 id="may-nueva-${f.tempId}" placeholder="Sin acceso"
-                 value="${escapeHtml(f.mayorista)}"
-                 oninput="actualizarTemp(${f.tempId}, 'mayorista', this.value, this)"
-                 onkeydown="if(event.key==='Enter') guardarNueva(${f.tempId})" />
+        <td colspan="3" style="color:var(--muted); font-size:0.84rem;">
+          Escribí el nombre del catálogo y tocá <strong>Crear</strong> para configurar sus multiplicadores.
         </td>
         <td>
           <div class="acciones-box">
-            <button class="btn btn-save pendiente" onclick="guardarNueva(${f.tempId})">Guardar</button>
-            <button class="btn btn-del" title="Cancelar" onclick="quitarFilaNueva(${f.tempId})">✕</button>
+            <button type="button" class="btn btn-save" onclick="crearCatalogoNuevo(${f.tempId})">Crear</button>
+            <button type="button" class="btn btn-del" title="Cancelar" onclick="quitarFilaNueva(${f.tempId})">✕</button>
           </div>
         </td>
       </tr>
+    `;
+  }
+
+  function renderCeldaCategoria(f, campo) {
+    const sid = slugId(f.catalogo);
+    const valor = f[campo];
+    const habilitado = valor !== null && valor !== undefined;
+    const catEsc = escapeHtml(f.catalogo);
+
+    const presetsHtml = PRESETS.map(p => {
+      const esActivo = habilitado && Math.abs(Number(valor) - p) < 0.0001;
+      const label = p.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return `
+        <button type="button"
+                class="btn-preset ${esActivo ? 'activo' : ''}"
+                data-cat="${catEsc}" data-campo="${campo}" data-val="${p}"
+                onclick="aplicarPreset(this)">
+          ${label}
+        </button>`;
+    }).join('');
+
+    return `
+      <td class="celda-mult">
+        <div class="mult-card ${habilitado ? 'habilitado' : ''}" id="card-${sid}-${campo}">
+          <div class="switch-row">
+            <label class="switch-label" for="sw-${sid}-${campo}">
+              ${habilitado ? 'Habilitado' : 'Sin acceso'}
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="sw-${sid}-${campo}"
+                     ${habilitado ? 'checked' : ''}
+                     data-cat="${catEsc}" data-campo="${campo}"
+                     onchange="toggleCategoria(this)" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          ${habilitado ? `
+            <div class="stepper-row">
+              <button type="button" class="btn-step" title="Bajar 0,05"
+                      data-cat="${catEsc}" data-campo="${campo}" data-delta="-0.05"
+                      onclick="ajustarPaso(this)">−</button>
+
+              <input type="text" inputmode="decimal" class="input-mult"
+                     id="inp-${sid}-${campo}"
+                     value="${escapeHtml(formatearInputMultiplicador(valor))}"
+                     data-cat="${catEsc}" data-campo="${campo}"
+                     oninput="onInputMultiplicador(this)"
+                     onblur="onBlurMultiplicador(this)" />
+
+              <button type="button" class="btn-step" title="Subir 0,05"
+                      data-cat="${catEsc}" data-campo="${campo}" data-delta="0.05"
+                      onclick="ajustarPaso(this)">+</button>
+            </div>
+
+            <div class="presets-row" id="presets-${sid}-${campo}">
+              ${presetsHtml}
+            </div>
+
+            <div class="preview-line" id="prev-${sid}-${campo}">
+              ${generarHtmlPreview(valor)}
+            </div>
+          ` : `
+            <div class="bloqueado-msg">No ven precios ni artículos</div>
+          `}
+        </div>
+      </td>
     `;
   }
 
   function renderFilaExistente(f) {
     const sid = slugId(f.catalogo);
-    const valAlm = formatearInput(f.almacen);
-    const valDis = formatearInput(f.distribuidor);
-    const valMay = formatearInput(f.mayorista);
+    const catEsc = escapeHtml(f.catalogo);
+
+    const statusMap = {
+      idle: { texto: 'Al día', clase: 'idle' },
+      saving: { texto: 'Guardando...', clase: 'saving' },
+      saved: { texto: 'Guardado ✓', clase: 'saved' },
+      error: { texto: 'Error al guardar', clase: 'error' }
+    };
+    const st = statusMap[f.status || 'idle'];
 
     return `
       <tr>
         <td>
-          <span class="cat-badge">${escapeHtml(f.catalogo)}</span>
+          <span class="cat-badge">${catEsc}</span>
           <div class="cat-sub">${f.cantProductos} producto(s)</div>
         </td>
-        <td class="celda-mult">
-          <input type="text" inputmode="decimal"
-                 class="input-mult ${valAlm ? '' : 'vacio'}"
-                 id="alm-${sid}"
-                 placeholder="Sin acceso"
-                 value="${escapeHtml(valAlm)}"
-                 oninput="onEditInput('${sid}', this)"
-                 onkeydown="if(event.key==='Enter') guardarFila('${escapeHtml(f.catalogo)}')" />
-        </td>
-        <td class="celda-mult">
-          <input type="text" inputmode="decimal"
-                 class="input-mult ${valDis ? '' : 'vacio'}"
-                 id="dis-${sid}"
-                 placeholder="Sin acceso"
-                 value="${escapeHtml(valDis)}"
-                 oninput="onEditInput('${sid}', this)"
-                 onkeydown="if(event.key==='Enter') guardarFila('${escapeHtml(f.catalogo)}')" />
-        </td>
-        <td class="celda-mult">
-          <input type="text" inputmode="decimal"
-                 class="input-mult ${valMay ? '' : 'vacio'}"
-                 id="may-${sid}"
-                 placeholder="Sin acceso"
-                 value="${escapeHtml(valMay)}"
-                 oninput="onEditInput('${sid}', this)"
-                 onkeydown="if(event.key==='Enter') guardarFila('${escapeHtml(f.catalogo)}')" />
-        </td>
+        ${renderCeldaCategoria(f, 'almacen')}
+        ${renderCeldaCategoria(f, 'distribuidor')}
+        ${renderCeldaCategoria(f, 'mayorista')}
         <td>
           <div class="acciones-box">
-            <button class="btn btn-save" id="btn-save-${sid}" onclick="guardarFila('${escapeHtml(f.catalogo)}')">Guardar</button>
-            <button class="btn btn-del" title="Limpiar / quitar catálogo" onclick="eliminarFila('${escapeHtml(f.catalogo)}')">🗑</button>
+            <span class="save-status ${st.clase}" id="st-${sid}">${st.texto}</span>
+            <button type="button" class="btn btn-del" title="Quitar catálogo"
+                    data-cat="${catEsc}" onclick="eliminarFila(this)">🗑</button>
           </div>
         </td>
       </tr>
     `;
   }
 
-  function onEditInput(sid, el) {
-    el.classList.toggle('vacio', el.value.trim() === '');
-    const btn = document.getElementById(`btn-save-${sid}`);
-    if (btn) btn.classList.add('pendiente');
+  // ==========================================
+  // 5. INTERACCIONES DE CONTROLES
+  // ==========================================
+  function toggleCategoria(checkbox) {
+    const cat = checkbox.dataset.cat;
+    const campo = checkbox.dataset.campo;
+    const fila = filas.find(x => x.catalogo === cat);
+    if (!fila) return;
+
+    const keyMem = `${cat}::${campo}`;
+
+    if (checkbox.checked) {
+      // Restaurar último valor usado o arrancar en 1,00
+      const restaurado = memoriaValores[keyMem] || 1.00;
+      fila[campo] = restaurado;
+    } else {
+      if (fila[campo] !== null && fila[campo] !== undefined) {
+        memoriaValores[keyMem] = fila[campo];
+      }
+      fila[campo] = null;
+    }
+
+    renderizarTabla();
+    programarGuardado(cat, 250);
+  }
+
+  function ajustarPaso(btn) {
+    const cat = btn.dataset.cat;
+    const campo = btn.dataset.campo;
+    const delta = Number(btn.dataset.delta);
+    const fila = filas.find(x => x.catalogo === cat);
+    if (!fila) return;
+
+    const actual = Number(fila[campo]) || 1.00;
+    let nuevo = Math.round((actual + delta) * 100) / 100;
+    if (nuevo < 0.05) nuevo = 0.05;
+
+    fila[campo] = nuevo;
+    memoriaValores[`${cat}::${campo}`] = nuevo;
+
+    actualizarVisualCelda(cat, campo, nuevo, true);
+    programarGuardado(cat, 400);
+  }
+
+  function aplicarPreset(btn) {
+    const cat = btn.dataset.cat;
+    const campo = btn.dataset.campo;
+    const val = Number(btn.dataset.val);
+    const fila = filas.find(x => x.catalogo === cat);
+    if (!fila) return;
+
+    fila[campo] = val;
+    memoriaValores[`${cat}::${campo}`] = val;
+
+    actualizarVisualCelda(cat, campo, val, true);
+    programarGuardado(cat, 250);
+  }
+
+  function onInputMultiplicador(input) {
+    const cat = input.dataset.cat;
+    const campo = input.dataset.campo;
+    const fila = filas.find(x => x.catalogo === cat);
+    if (!fila) return;
+
+    const parsed = parsearTextoMultiplicador(input.value);
+    const sid = slugId(cat);
+    const prevEl = document.getElementById(`prev-${sid}-${campo}`);
+    if (prevEl) {
+      prevEl.innerHTML = generarHtmlPreview(parsed);
+    }
+
+    if (parsed !== null) {
+      fila[campo] = parsed;
+      memoriaValores[`${cat}::${campo}`] = parsed;
+      actualizarPresetsActivos(sid, campo, parsed);
+      programarGuardado(cat, 650);
+    }
+  }
+
+  function onBlurMultiplicador(input) {
+    const cat = input.dataset.cat;
+    const campo = input.dataset.campo;
+    const fila = filas.find(x => x.catalogo === cat);
+    if (!fila) return;
+
+    const parsed = parsearTextoMultiplicador(input.value);
+    if (parsed === null) {
+      // Si lo dejó inválido o vacío al salir, volver al último válido
+      const fallback = fila[campo] || 1.00;
+      input.value = formatearInputMultiplicador(fallback);
+      const sid = slugId(cat);
+      const prevEl = document.getElementById(`prev-${sid}-${campo}`);
+      if (prevEl) prevEl.innerHTML = generarHtmlPreview(fallback);
+    } else {
+      input.value = formatearInputMultiplicador(parsed);
+    }
+  }
+
+  function actualizarVisualCelda(cat, campo, valor, actualizarInput) {
+    const sid = slugId(cat);
+    if (actualizarInput) {
+      const inp = document.getElementById(`inp-${sid}-${campo}`);
+      if (inp) inp.value = formatearInputMultiplicador(valor);
+    }
+    const prev = document.getElementById(`prev-${sid}-${campo}`);
+    if (prev) prev.innerHTML = generarHtmlPreview(valor);
+    actualizarPresetsActivos(sid, campo, valor);
+  }
+
+  function actualizarPresetsActivos(sid, campo, valor) {
+    const cont = document.getElementById(`presets-${sid}-${campo}`);
+    if (!cont) return;
+    cont.querySelectorAll('.btn-preset').forEach(b => {
+      const pVal = Number(b.dataset.val);
+      b.classList.toggle('activo', Math.abs(Number(valor) - pVal) < 0.0001);
+    });
   }
 
   // ==========================================
-  // 5. ACCIONES DE GUARDADO Y ALTA
+  // 6. GUARDADO AUTOMÁTICO Y ALTA / BAJA
   // ==========================================
+  function setEstadoFila(cat, status) {
+    const fila = filas.find(x => x.catalogo === cat);
+    if (fila) fila.status = status;
+
+    const sid = slugId(cat);
+    const el = document.getElementById(`st-${sid}`);
+    if (!el) return;
+
+    el.className = 'save-status ' + status;
+    if (status === 'saving') el.textContent = 'Guardando...';
+    else if (status === 'saved') el.textContent = 'Guardado ✓';
+    else if (status === 'error') el.textContent = 'Error al guardar';
+    else el.textContent = 'Al día';
+  }
+
+  function programarGuardado(cat, delayMs = 500) {
+    setEstadoFila(cat, 'saving');
+    clearTimeout(timersGuardado[cat]);
+    timersGuardado[cat] = setTimeout(() => ejecutarGuardado(cat), delayMs);
+  }
+
+  async function ejecutarGuardado(cat) {
+    const fila = filas.find(x => x.catalogo === cat);
+    if (!fila) return;
+
+    const payload = {
+      catalogo: fila.catalogo,
+      almacen: fila.almacen,
+      distribuidor: fila.distribuidor,
+      mayorista: fila.mayorista,
+      updated_at: new Date().toISOString()
+    };
+
+    const { error } = await db
+      .from('precios_categorias')
+      .upsert([payload], { onConflict: 'catalogo' });
+
+    if (error) {
+      setEstadoFila(cat, 'error');
+      mostrarToast('Error al guardar ' + cat + ': ' + error.message);
+      return;
+    }
+
+    setEstadoFila(cat, 'saved');
+    setTimeout(() => {
+      const fActual = filas.find(x => x.catalogo === cat);
+      if (fActual && fActual.status === 'saved') {
+        setEstadoFila(cat, 'idle');
+      }
+    }, 2200);
+  }
+
   function agregarFilaNueva() {
     const tempId = contadorTemp++;
-    filasNuevas.unshift({
-      tempId,
-      catalogo: '',
-      almacen: '',
-      distribuidor: '',
-      mayorista: ''
-    });
+    filasNuevas.unshift({ tempId, catalogo: '' });
     renderizarTabla();
     document.getElementById(`cat-nueva-${tempId}`)?.focus();
   }
 
-  function actualizarTemp(tempId, campo, valor, el) {
+  function actualizarTemp(tempId, valor) {
     const f = filasNuevas.find(x => x.tempId === tempId);
-    if (f) f[campo] = valor;
-    if (el) el.classList.toggle('vacio', valor.trim() === '');
+    if (f) f.catalogo = valor;
   }
 
   function quitarFilaNueva(tempId) {
@@ -696,7 +1084,7 @@
     renderizarTabla();
   }
 
-  async function guardarNueva(tempId) {
+  async function crearCatalogoNuevo(tempId) {
     const f = filasNuevas.find(x => x.tempId === tempId);
     if (!f) return;
 
@@ -708,36 +1096,15 @@
     }
 
     if (filas.some(x => x.catalogo === catalogo)) {
-      mostrarToast(`El catálogo ${catalogo} ya existe en la lista`);
-      return;
-    }
-
-    const rAlm = parsearMultiplicadorOpcional(f.almacen);
-    if (!rAlm.ok) {
-      mostrarToast('Valor inválido en Almacén (ej: 1,25 o dejalo vacío)');
-      document.getElementById(`alm-nueva-${tempId}`)?.focus();
-      return;
-    }
-
-    const rDis = parsearMultiplicadorOpcional(f.distribuidor);
-    if (!rDis.ok) {
-      mostrarToast('Valor inválido en Distribuidor');
-      document.getElementById(`dis-nueva-${tempId}`)?.focus();
-      return;
-    }
-
-    const rMay = parsearMultiplicadorOpcional(f.mayorista);
-    if (!rMay.ok) {
-      mostrarToast('Valor inválido en Mayorista');
-      document.getElementById(`may-nueva-${tempId}`)?.focus();
+      mostrarToast(`El catálogo ${catalogo} ya existe`);
       return;
     }
 
     const payload = {
       catalogo,
-      almacen: rAlm.valor,
-      distribuidor: rDis.valor,
-      mayorista: rMay.valor,
+      almacen: null,
+      distribuidor: null,
+      mayorista: null,
       updated_at: new Date().toISOString()
     };
 
@@ -746,95 +1113,37 @@
       .upsert([payload], { onConflict: 'catalogo' });
 
     if (error) {
-      mostrarToast('Error al guardar: ' + error.message);
+      mostrarToast('Error al crear: ' + error.message);
       return;
     }
 
     filasNuevas = filasNuevas.filter(x => x.tempId !== tempId);
     filas.push({
       catalogo,
-      almacen: rAlm.valor,
-      distribuidor: rDis.valor,
-      mayorista: rMay.valor,
-      cantProductos: 0
+      almacen: null,
+      distribuidor: null,
+      mayorista: null,
+      cantProductos: 0,
+      status: 'saved'
     });
 
     renderizarTabla();
-    mostrarToast(`Catálogo ${catalogo} agregado`);
+    mostrarToast(`Catálogo ${catalogo} creado`);
   }
 
-  async function guardarFila(catalogo) {
-    const sid = slugId(catalogo);
-    const inAlm = document.getElementById(`alm-${sid}`);
-    const inDis = document.getElementById(`dis-${sid}`);
-    const inMay = document.getElementById(`may-${sid}`);
-
-    const rAlm = parsearMultiplicadorOpcional(inAlm?.value);
-    if (!rAlm.ok) {
-      mostrarToast('Valor inválido en Almacén (ej: 1,25 o dejalo vacío)');
-      inAlm?.focus();
-      return;
-    }
-
-    const rDis = parsearMultiplicadorOpcional(inDis?.value);
-    if (!rDis.ok) {
-      mostrarToast('Valor inválido en Distribuidor');
-      inDis?.focus();
-      return;
-    }
-
-    const rMay = parsearMultiplicadorOpcional(inMay?.value);
-    if (!rMay.ok) {
-      mostrarToast('Valor inválido en Mayorista');
-      inMay?.focus();
-      return;
-    }
-
-    const btn = document.getElementById(`btn-save-${sid}`);
-    if (btn) btn.disabled = true;
-
-    const payload = {
-      catalogo,
-      almacen: rAlm.valor,
-      distribuidor: rDis.valor,
-      mayorista: rMay.valor,
-      updated_at: new Date().toISOString()
-    };
-
-    const { error } = await db
-      .from('precios_categorias')
-      .upsert([payload], { onConflict: 'catalogo' });
-
-    if (btn) btn.disabled = false;
-
-    if (error) {
-      mostrarToast('Error al guardar: ' + error.message);
-      return;
-    }
-
-    const item = filas.find(x => x.catalogo === catalogo);
-    if (item) {
-      item.almacen = rAlm.valor;
-      item.distribuidor = rDis.valor;
-      item.mayorista = rMay.valor;
-    }
-
-    renderizarTabla();
-    mostrarToast(`Precios de ${catalogo} guardados`);
-  }
-
-  async function eliminarFila(catalogo) {
-    const item = filas.find(x => x.catalogo === catalogo);
+  async function eliminarFila(btn) {
+    const cat = btn.dataset.cat;
+    const item = filas.find(x => x.catalogo === cat);
     const aviso = item && item.cantProductos > 0
-      ? `El catálogo "${catalogo}" tiene ${item.cantProductos} producto(s). Si lo quitás de acá, quedará sin acceso para todas las categorías. ¿Continuar?`
-      : `¿Eliminar la configuración de "${catalogo}"?`;
+      ? `El catálogo "${cat}" tiene ${item.cantProductos} producto(s). Si lo quitás, quedará sin acceso para todas las categorías. ¿Continuar?`
+      : `¿Eliminar la configuración de "${cat}"?`;
 
     if (!confirm(aviso)) return;
 
     const { error } = await db
       .from('precios_categorias')
       .delete()
-      .eq('catalogo', catalogo);
+      .eq('catalogo', cat);
 
     if (error) {
       mostrarToast('Error al eliminar: ' + error.message);
@@ -845,12 +1154,13 @@
       item.almacen = null;
       item.distribuidor = null;
       item.mayorista = null;
+      item.status = 'idle';
     } else {
-      filas = filas.filter(x => x.catalogo !== catalogo);
+      filas = filas.filter(x => x.catalogo !== cat);
     }
 
     renderizarTabla();
-    mostrarToast(`Configuración de ${catalogo} quitada`);
+    mostrarToast(`Configuración de ${cat} quitada`);
   }
 
   function mostrarToast(texto) {
