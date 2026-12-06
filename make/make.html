@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAKE - Distribuidora Ruby</title>
+
+  <!-- Ícono de pestaña -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230f172a%22/><text x=%2250%22 y=%2268%22 font-family=%22sans-serif%22 font-size=%2256%22 font-weight=%22800%22 fill=%22%23fb923c%22 text-anchor=%22middle%22>M</text></svg>" />
+
+  <!-- Vista previa minimalista para WhatsApp -->
+  <meta property="og:title" content="Catálogo MAKE" />
+  <meta property="og:image" content="https://catalogoruby.vercel.app/make/img_whatsapp.jpg" />
+  <meta property="og:image:secure_url" content="https://catalogoruby.vercel.app/make/img_whatsapp.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:url" content="https://catalogoruby.vercel.app/make/make.html" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --card: #ffffff;
+      --primary: #0f172a;
+      --price-color: #0f172a;
+      --accent: #ea580c;
+      --accent-hover: #c2410c;
+      --success: #16a34a;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #fb923c 0%, #fed7aa 30%, #ffffff 70%);
+      background-attachment: fixed;
+      color: var(--text);
+    }
+
+    /* Bloque superior fijo */
+    .sticky-top {
+      position: sticky; top: 0; z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    /* Barra superior fina */
+    header {
+      background: var(--primary); color: #fff; padding: 7px 20px;
+    }
+    .header-inner {
+      max-width: 1280px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+    }
+    .header-left h1 {
+      margin: 0; font-size: 1.08rem; font-weight: 800; letter-spacing: 0.03em; line-height: 1.2;
+    }
+    .header-center {
+      font-size: 1rem; font-weight: 700; letter-spacing: 0.06em;
+      text-align: center; color: #f8fafc; line-height: 1.2;
+    }
+    @media (max-width: 640px) {
+      .header-inner {
+        display: flex; flex-direction: column; text-align: center; gap: 2px;
+      }
+      .header-right { display: none; }
+    }
+
+    /* Controles de filtro */
+    .controls-bar {
+      background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--border); padding: 9px 20px;
+    }
+    .controls-inner {
+      max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap;
+      gap: 10px; align-items: center;
+    }
+    select, input[type="search"] {
+      padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.88rem; background: #fff; color: var(--text);
+    }
+    select:focus, input[type="search"]:focus { outline: none; border-color: var(--accent); }
+    input[type="search"] { flex: 1; min-width: 200px; }
+    .count-label { font-size: 0.82rem; color: var(--muted); white-space: nowrap; margin-left: auto; }
+
+    /* Contenedor y secciones por categoría */
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 20px 96px; }
+    .cat-section { margin-bottom: 24px; }
+    .cat-section + .cat-section { margin-top: 64px; }
+    .cat-title {
+      font-size: 1.12rem; font-weight: 700; color: var(--primary);
+      border-bottom: 2px solid rgba(15, 23, 42, 0.2); padding-bottom: 6px; margin: 0 0 14px 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .cat-title span { font-size: 0.8rem; font-weight: 500; color: #475569; }
+
+    /* Grilla de tarjetas angostas con acomodo denso */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      grid-auto-flow: dense;
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* Tarjeta base */
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      display: flex; flex-direction: column; position: relative;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.1); }
+    .card.en-carrito {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1.5px var(--accent), 0 4px 12px rgba(234, 88, 12, 0.15);
+    }
+
+    /* Tarjeta de familia a doble ancho en pantallas medianas y grandes */
+    @media (min-width: 460px) {
+      .card-familia {
+        grid-column: span 2;
+      }
+      .card-familia .img-box {
+        height: 195px;
+      }
+    }
+
+    /* Imagen */
+    .img-box {
+      width: 100%; height: 185px; background: #fff; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px;
+    }
+    .img-box img {
+      max-width: 100%; max-height: 100%; object-fit: contain;
+    }
+    .no-img {
+      color: #94a3b8; font-size: 0.78rem; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+
+    /* Cuerpo de tarjeta individual */
+    .card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .code-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 4px;
+    }
+    .code-tag {
+      font-family: ui-monospace, Consolas, monospace; font-size: 0.72rem;
+      color: var(--muted); font-weight: 600;
+    }
+    .uxb-tag {
+      font-size: 0.68rem; font-weight: 700; color: #9a3412;
+      background: #ffedd5; padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+    }
+    .desc { font-size: 0.85rem; font-weight: 600; color: var(--text); line-height: 1.3; }
+    .price {
+      margin-top: 4px; font-size: 1.12rem; font-weight: 800; color: var(--price-color);
+    }
+
+    /* Controles de carrito en tarjeta individual */
+    .cart-ctrl { margin-top: 6px; }
+    .btn-add-card {
+      width: 100%; padding: 7px 10px; border: none; border-radius: 7px;
+      background: var(--accent); color: #fff; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn-add-card:hover { background: var(--accent-hover); }
+
+    .stepper {
+      display: flex; align-items: center; justify-content: space-between;
+      border: 1.5px solid var(--accent); border-radius: 7px; overflow: hidden;
+      background: #fff7ed;
+    }
+    .stepper button {
+      width: 32px; height: 30px; border: none; background: var(--accent); color: #fff;
+      font-size: 1rem; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+    .stepper button:hover { background: var(--accent-hover); }
+    .stepper input {
+      width: 100%; min-width: 36px; height: 30px; border: none; background: transparent;
+      text-align: center; font-weight: 800; font-size: 0.88rem; color: var(--primary);
+      padding: 0 2px; -moz-appearance: textfield;
+    }
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .stepper input:focus { outline: none; background: #fff; }
+
+    .sin-stock-badge {
+      display: block; text-align: center; padding: 6px; border-radius: 7px;
+      background: #f1f5f9; color: #94a3b8; font-size: 0.78rem; font-weight: 700;
+    }
+
+    /* Cuerpo de tarjeta agrupada por FAMILIA */
+    .family-header {
+      padding: 9px 12px 7px; border-bottom: 1px solid var(--border); background: #f8fafc;
+    }
+    .family-title {
+      margin: 0; font-size: 0.92rem; font-weight: 700; color: var(--primary);
+    }
+    .family-list {
+      width: 100%; border-collapse: collapse; font-size: 0.8rem;
+    }
+    .family-list td {
+      padding: 7px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle;
+    }
+    .family-list tr:last-child td { border-bottom: none; }
+    .family-list tr:hover { background: #fff7ed; }
+    .family-list tr.en-carrito { background: #ffedd5; }
+    .fam-code {
+      font-family: ui-monospace, Consolas, monospace; font-weight: 700;
+      color: var(--muted); white-space: nowrap; width: 1%;
+    }
+    .fam-desc { color: var(--text); line-height: 1.3; }
+    .fam-uxb {
+      display: inline-block; font-size: 0.67rem; font-weight: 700;
+      color: #9a3412; background: #ffedd5; padding: 0 5px; border-radius: 4px; margin-left: 4px;
+    }
+    .fam-price {
+      font-weight: 800; font-size: 0.86rem; color: var(--price-color);
+      text-align: right; white-space: nowrap; width: 1%;
+    }
+    .fam-ctrl {
+      width: 1%; white-space: nowrap; text-align: right;
+    }
+    .btn-add-mini {
+      width: 28px; height: 28px; border: none; border-radius: 6px;
+      background: var(--accent); color: #fff; font-size: 1rem; font-weight: 800;
+      cursor: pointer; line-height: 1;
+    }
+    .btn-add-mini:hover { background: var(--accent-hover); }
+    .stepper-mini {
+      display: inline-flex; align-items: center;
+      border: 1.5px solid var(--accent); border-radius: 6px; overflow: hidden; background: #fff;
+    }
+    .stepper-mini button {
+      width: 24px; height: 26px; border: none; background: var(--accent); color: #fff;
+      font-size: 0.9rem; font-weight: 800; cursor: pointer; padding: 0;
+    }
+    .stepper-mini input {
+      width: 34px; height: 26px; border: none; text-align: center;
+      font-weight: 800; font-size: 0.8rem; color: var(--primary); padding: 0;
+      -moz-appearance: textfield;
+    }
+    .stepper-mini input::-webkit-outer-spin-button,
+    .stepper-mini input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .stepper-mini input:focus { outline: none; }
+
+    /* Barra flotante inferior del carrito */
+    .cart-bar {
+      position: fixed; bottom: 14px; left: 14px; right: 14px;
+      max-width: 680px; margin: 0 auto; z-index: 30;
+      background: var(--primary); color: #fff;
+      padding: 11px 16px; border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      transform: translateY(130%); transition: transform 0.22s ease;
+    }
+    .cart-bar.visible { transform: translateY(0); }
+    .cart-bar-info { display: flex; flex-direction: column; gap: 2px; }
+    .cart-bar-sub { font-size: 0.76rem; color: #cbd5e1; font-weight: 600; }
+    .cart-bar-total { font-size: 1.08rem; font-weight: 800; color: #fff; }
+    .btn-ver-pedido {
+      background: var(--accent); color: #fff; border: none; border-radius: 9px;
+      padding: 10px 16px; font-size: 0.9rem; font-weight: 800; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-ver-pedido:hover { background: var(--accent-hover); }
+
+    /* Modal de resumen y confirmación */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      z-index: 40; display: none; align-items: flex-end; justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.abierto { display: flex; }
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 20px; }
+    }
+    .modal-box {
+      background: #fff; width: 100%; max-width: 560px; max-height: 92vh;
+      border-radius: 16px 16px 0 0; display: flex; flex-direction: column;
+      overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+    }
+    @media (min-width: 600px) {
+      .modal-box { border-radius: 14px; }
+    }
+    .modal-header {
+      padding: 14px 18px; background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.02rem; font-weight: 800; }
+    .btn-close-modal {
+      background: transparent; border: none; color: #cbd5e1;
+      font-size: 1.3rem; cursor: pointer; padding: 2px 6px;
+    }
+    .modal-body {
+      padding: 16px 18px; overflow-y: auto; flex: 1;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .cart-items-list {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .cart-item-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px;
+      background: #f8fafc;
+    }
+    .cart-item-info { flex: 1; min-width: 0; }
+    .cart-item-title {
+      font-size: 0.84rem; font-weight: 700; color: var(--text);
+      line-height: 1.25;
+    }
+    .cart-item-meta {
+      font-size: 0.76rem; color: var(--muted); margin-top: 2px;
+    }
+    .cart-item-right {
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .cart-item-sub {
+      font-weight: 800; font-size: 0.88rem; color: var(--primary);
+      min-width: 68px; text-align: right;
+    }
+    .btn-remove-item {
+      background: transparent; border: none; color: #94a3b8;
+      font-size: 0.95rem; cursor: pointer; padding: 4px;
+    }
+    .btn-remove-item:hover { color: #dc2626; }
+
+    .form-cliente {
+      display: flex; flex-direction: column; gap: 9px;
+      padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .form-cliente label {
+      display: flex; flex-direction: column; gap: 4px;
+      font-size: 0.8rem; font-weight: 700; color: var(--text);
+    }
+    .form-cliente input, .form-cliente textarea {
+      padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.92rem; font-family: inherit;
+    }
+    .form-cliente input:focus, .form-cliente textarea:focus {
+      outline: none; border-color: var(--accent);
+    }
+
+    .modal-footer {
+      padding: 13px 18px; border-top: 1px solid var(--border); background: #f8fafc;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-total-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 1.08rem; font-weight: 800; color: var(--primary);
+    }
+    .modal-actions {
+      display: flex; gap: 8px;
+    }
+    .btn-vaciar {
+      padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 9px;
+      background: #fff; color: var(--muted); font-size: 0.82rem; font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-confirmar-wa {
+      flex: 1; padding: 11px 16px; border: none; border-radius: 9px;
+      background: var(--success); color: #fff; font-size: 0.92rem; font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-confirmar-wa:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Estados y Toast */
+    .state-box {
+      text-align: center; padding: 60px 20px; color: var(--muted); font-size: 1rem;
+    }
+    .toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      background: var(--primary); color: #fff; padding: 10px 16px;
+      border-radius: 8px; font-size: 0.86rem; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22); z-index: 60;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.visible { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="sticky-top">
+    <header>
+      <div class="header-inner">
+        <div class="header-left">
+          <h1>MAKE</h1>
+        </div>
+        <div class="header-center">DISTRIBUIDORA RUBY</div>
+        <div class="header-right"></div>
+      </div>
+    </header>
+
+    <div class="controls-bar">
+      <div class="controls-inner">
+        <select id="selectCategoria" onchange="renderizarCatalogo()">
+          <option value="">Todas las categorías</option>
+        </select>
+
+        <input type="search" id="inputBuscar" placeholder="Buscar por código, descripción o familia..." oninput="renderizarCatalogo()" />
+
+        <span class="count-label" id="contadorItems"></span>
+      </div>
+    </div>
+  </div>
+
+  <main id="contenedorPrincipal">
+    <div class="state-box">Cargando catálogo MAKE...</div>
+  </main>
+
+  <!-- Barra inferior flotante del carrito -->
+  <div class="cart-bar" id="barraCarrito">
+    <div class="cart-bar-info">
+      <span class="cart-bar-sub" id="barraCarritoSub">0 artículos</span>
+      <span class="cart-bar-total" id="barraCarritoTotal">$0</span>
+    </div>
+    <button class="btn-ver-pedido" onclick="abrirModalPedido()">Ver pedido →</button>
+  </div>
+
+  <!-- Modal de confirmación de pedido -->
+  <div class="modal-backdrop" id="modalPedido" onclick="if(event.target===this) cerrarModalPedido()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Tu Pedido — MAKE</h2>
+        <button class="btn-close-modal" onclick="cerrarModalPedido()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="cart-items-list" id="listaItemsModal"></div>
+
+        <div class="form-cliente">
+          <label>
+            Nombre o Comercio *
+            <input type="text" id="inputClienteNombre" placeholder="Ej: Perfumería Sol / Juan Pérez" />
+          </label>
+          <label>
+            Teléfono / WhatsApp
+            <input type="tel" id="inputClienteTel" placeholder="Ej: 2615551234" />
+          </label>
+          <label>
+            Observaciones (opcional)
+            <textarea rows="2" id="inputClienteObs" placeholder="Ej: Entregar jueves por la mañana"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-total-row">
+          <span>Total estimado</span>
+          <span id="modalTotalTexto">$0</span>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-vaciar" onclick="vaciarCarrito()">Vaciar</button>
+          <button class="btn-confirmar-wa" id="btnConfirmarPedido" onclick="confirmarPedido()">
+            Confirmar y enviar por WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  // ==========================================
+  // 1. CONFIGURACIÓN
+  // ==========================================
+  const SUPABASE_URL = 'https://szxqtdakmcmkuqgwjnhd.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_p98_Nik0ZMavdTalBkmFfQ_njhe7ScS';
+
+  // Número de WhatsApp de Distribuidora Ruby donde llegan los pedidos (549 + área + número)
+  const WHATSAPP_PEDIDOS = '5492610000000';
+
+  // Cambiar a true cuando termines de cargar el stock de todos los productos
+  const SOLO_CON_STOCK = false;
+
+  const CATALOGO_FIJO = 'MAKE';
+  const CODIGO_LINK = (new URLSearchParams(window.location.search).get('c') || '').trim();
+  const STORAGE_CART_KEY = `ruby_cart_${CATALOGO_FIJO}_${CODIGO_LINK || 'public'}`;
+  const STORAGE_CLIENT_KEY = 'ruby_cliente_info';
+
+  const IMG_FOLDER = window.location.protocol === 'file:'
+    ? 'img/'
+    : (window.location.pathname.includes('/make')
+        ? window.location.pathname.replace(/\/make.*$/, '/make/img/')
+        : 'img/');
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let productosMake = [];
+  let mapaProductos = new Map();
+  let mapaOrdenCategorias = new Map();
+  let carrito = new Map(); // codigo -> cantidad
+  let mostrarPrecios = false;
+
+  // ==========================================
+  // 2. ORDEN DINÁMICO DESDE SUPABASE
+  // ==========================================
+  function normalizarCategoria(cat) {
+    return (cat || '').trim() || 'Sin categoría';
+  }
+
+  function compararCategorias(a, b) {
+    const normA = normalizarCategoria(a).toLowerCase();
+    const normB = normalizarCategoria(b).toLowerCase();
+    const oa = mapaOrdenCategorias.has(normA) ? mapaOrdenCategorias.get(normA) : 999999;
+    const ob = mapaOrdenCategorias.has(normB) ? mapaOrdenCategorias.get(normB) : 999999;
+
+    if (oa !== ob) return oa - ob;
+    return a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
+  }
+
+  // ==========================================
+  // 3. CARGA INICIAL Y PERSISTENCIA LOCAL
+  // ==========================================
+  async function iniciar() {
+    cargarDatosClienteGuardados();
+
+    const [resProductos, resOrden] = await Promise.all([
+      db.rpc('obtener_catalogo', {
+        p_catalogo: CATALOGO_FIJO,
+        p_codigo_link: CODIGO_LINK || null
+      }),
+      db.from('orden_categorias')
+        .select('categoria, orden')
+        .ilike('catalogo', CATALOGO_FIJO)
+        .order('orden', { ascending: true })
+    ]);
+
+    if (resProductos.error) {
+      document.getElementById('contenedorPrincipal').innerHTML =
+        `<div class="state-box" style="color:#dc2626;">Error al cargar el catálogo: ${escapeHtml(resProductos.error.message)}</div>`;
+      return;
+    }
+
+    mapaOrdenCategorias = new Map();
+    if (!resOrden.error && resOrden.data) {
+      resOrden.data.forEach(r => {
+        const clave = (r.categoria || '').trim().toLowerCase();
+        if (clave) mapaOrdenCategorias.set(clave, Number(r.orden));
+      });
+    }
+
+    productosMake = resProductos.data || [];
+    mapaProductos = new Map();
+    productosMake.forEach(p => {
+      if (p.codigo) mapaProductos.set(String(p.codigo), p);
+    });
+
+    mostrarPrecios = productosMake.some(p => p.precio !== null && p.precio !== undefined);
+
+    if (mostrarPrecios) {
+      cargarCarritoGuardado();
+    }
+
+    poblarSelectCategorias();
+    renderizarCatalogo();
+    actualizarBarraCarrito();
+  }
+
+  function cargarCarritoGuardado() {
+    try {
+      const raw = localStorage.getItem(STORAGE_CART_KEY);
+      if (!raw) return;
+      const obj = JSON.parse(raw);
+      Object.entries(obj).forEach(([cod, cant]) => {
+        const prod = mapaProductos.get(cod);
+        const qty = Math.max(0, Math.floor(Number(cant) || 0));
+        if (prod && prod.precio !== null && qty > 0) {
+          carrito.set(cod, qty);
+        }
+      });
+    } catch {}
+  }
+
+  function guardarCarritoLocal() {
+    try {
+      const obj = Object.fromEntries(carrito.entries());
+      localStorage.setItem(STORAGE_CART_KEY, JSON.stringify(obj));
+    } catch {}
+  }
+
+  function cargarDatosClienteGuardados() {
+    try {
+      const raw = localStorage.getItem(STORAGE_CLIENT_KEY);
+      if (!raw) return;
+      const datos = JSON.parse(raw);
+      if (datos.nombre) document.getElementById('inputClienteNombre').value = datos.nombre;
+      if (datos.telefono) document.getElementById('inputClienteTel').value = datos.telefono;
+    } catch {}
+  }
+
+  function poblarSelectCategorias() {
+    const categorias = [...new Set(productosMake.map(p => normalizarCategoria(p.categoria)))]
+      .sort(compararCategorias);
+
+    const selectCategoria = document.getElementById('selectCategoria');
+    selectCategoria.innerHTML = '<option value="">Todas las categorías</option>' +
+      categorias.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  }
+
+  // ==========================================
+  // 4. LÓGICA DEL CARRITO
+  // ==========================================
+  function puedePedirse(p) {
+    if (!mostrarPrecios || p.precio === null || p.precio === undefined) return false;
+    if (SOLO_CON_STOCK && (Number(p.stock) || 0) <= 0) return false;
+    return true;
+  }
+
+  function cambiarCantidad(codigo, delta) {
+    const prod = mapaProductos.get(codigo);
+    if (!prod || !puedePedirse(prod)) return;
+
+    const actual = carrito.get(codigo) || 0;
+    fijarCantidad(codigo, actual + delta);
+  }
+
+  function fijarCantidad(codigo, valorRaw) {
+    const prod = mapaProductos.get(codigo);
+    if (!prod) return;
+
+    let nueva = Math.max(0, Math.floor(Number(valorRaw) || 0));
+    if (SOLO_CON_STOCK && prod.stock !== null && prod.stock !== undefined) {
+      const maxStock = Math.max(0, Number(prod.stock) || 0);
+      if (nueva > maxStock) {
+        nueva = maxStock;
+        mostrarToast(`Stock disponible: ${maxStock} u.`);
+      }
+    }
+
+    if (nueva <= 0) {
+      carrito.delete(codigo);
+    } else {
+      carrito.set(codigo, nueva);
+    }
+
+    guardarCarritoLocal();
+    sincronizarControlesProducto(codigo);
+    actualizarBarraCarrito();
+
+    if (document.getElementById('modalPedido').classList.contains('abierto')) {
+      renderizarItemsModal();
+    }
+  }
+
+  function sincronizarControlesProducto(codigo) {
+    const prod = mapaProductos.get(codigo);
+    if (!prod) return;
+    const qty = carrito.get(codigo) || 0;
+
+    document.querySelectorAll(`[data-card-codigo="${cssEscape(codigo)}"]`).forEach(el => {
+      el.classList.toggle('en-carrito', qty > 0);
+    });
+    document.querySelectorAll(`[data-ctrl-codigo="${cssEscape(codigo)}"]`).forEach(el => {
+      el.innerHTML = renderControlIndividual(prod, qty);
+    });
+
+    document.querySelectorAll(`[data-row-codigo="${cssEscape(codigo)}"]`).forEach(el => {
+      el.classList.toggle('en-carrito', qty > 0);
+    });
+    document.querySelectorAll(`[data-ctrl-fam-codigo="${cssEscape(codigo)}"]`).forEach(el => {
+      el.innerHTML = renderControlFamilia(prod, qty);
+    });
+  }
+
+  function calcularResumenCarrito() {
+    let totalPesos = 0;
+    let totalUnidades = 0;
+    let totalRenglones = 0;
+
+    carrito.forEach((cant, codigo) => {
+      const prod = mapaProductos.get(codigo);
+      if (!prod || prod.precio === null) return;
+      totalRenglones += 1;
+      totalUnidades += cant;
+      totalPesos += Number(prod.precio) * cant;
+    });
+
+    return { totalPesos, totalUnidades, totalRenglones };
+  }
+
+  function actualizarBarraCarrito() {
+    const barra = document.getElementById('barraCarrito');
+    const { totalPesos, totalUnidades, totalRenglones } = calcularResumenCarrito();
+
+    if (!mostrarPrecios || totalRenglones === 0) {
+      barra.classList.remove('visible');
+      return;
+    }
+
+    document.getElementById('barraCarritoSub').textContent =
+      `${totalRenglones} prod. (${totalUnidades} u.)`;
+    document.getElementById('barraCarritoTotal').textContent = formatearPrecio(totalPesos);
+    barra.classList.add('visible');
+  }
+
+  // ==========================================
+  // 5. RENDERIZADO DEL CATÁLOGO
+  // ==========================================
+  function renderizarCatalogo() {
+    const catCategoria = document.getElementById('selectCategoria').value;
+    const texto = document.getElementById('inputBuscar').value.toLowerCase().trim();
+
+    const filtrados = productosMake.filter(p => {
+      const categoriaNorm = normalizarCategoria(p.categoria);
+      if (catCategoria && categoriaNorm !== catCategoria) return false;
+      if (!texto) return true;
+
+      return (
+        (p.codigo || '').toLowerCase().includes(texto) ||
+        (p.descripcion || '').toLowerCase().includes(texto) ||
+        (p.familia || '').toLowerCase().includes(texto)
+      );
+    });
+
+    document.getElementById('contadorItems').textContent = `${filtrados.length} artículos`;
+
+    const main = document.getElementById('contenedorPrincipal');
+    if (!filtrados.length) {
+      main.innerHTML = '<div class="state-box">No se encontraron productos en MAKE con ese filtro.</div>';
+      return;
+    }
+
+    const porCategoria = new Map();
+    filtrados.forEach(p => {
+      const cat = normalizarCategoria(p.categoria);
+      if (!porCategoria.has(cat)) porCategoria.set(cat, []);
+      porCategoria.get(cat).push(p);
+    });
+
+    const categoriasOrdenadas = Array.from(porCategoria.keys()).sort(compararCategorias);
+    let htmlFinal = '';
+
+    categoriasOrdenadas.forEach(nombreCategoria => {
+      const itemsCategoria = porCategoria.get(nombreCategoria);
+      const bloques = construirBloquesDeTarjeta(itemsCategoria);
+
+      htmlFinal += `
+        <section class="cat-section">
+          <h2 class="cat-title">
+            ${escapeHtml(nombreCategoria)}
+            <span>${itemsCategoria.length} ítems</span>
+          </h2>
+          <div class="grid">
+            ${bloques.map(b => b.tipo === 'familia' ? renderTarjetaFamilia(b) : renderTarjetaIndividual(b.item)).join('')}
+          </div>
+        </section>
+      `;
+    });
+
+    main.innerHTML = htmlFinal;
+  }
+
+  function construirBloquesDeTarjeta(items) {
+    const bloques = [];
+    const mapaFamilias = new Map();
+
+    items.forEach(item => {
+      const fam = (item.familia || '').trim();
+      if (!fam) {
+        bloques.push({ tipo: 'individual', item });
+        return;
+      }
+
+      const key = fam.toLowerCase();
+      if (!mapaFamilias.has(key)) {
+        const nuevoGrupo = {
+          tipo: 'familia',
+          nombre: fam,
+          imagen: item.imagen || null,
+          cuadro: item.cuadro || null,
+          items: []
+        };
+        mapaFamilias.set(key, nuevoGrupo);
+        bloques.push(nuevoGrupo);
+      }
+
+      const grupo = mapaFamilias.get(key);
+      if (!grupo.imagen && item.imagen) grupo.imagen = item.imagen;
+      if (!grupo.cuadro && item.cuadro) grupo.cuadro = item.cuadro;
+      grupo.items.push(item);
+    });
+
+    return bloques;
+  }
+
+  function renderControlIndividual(p, qty) {
+    if (!mostrarPrecios || p.precio === null || p.precio === undefined) return '';
+    if (!puedePedirse(p)) {
+      return `<span class="sin-stock-badge">Sin stock</span>`;
+    }
+
+    const codEsc = escapeHtml(p.codigo);
+    if (qty <= 0) {
+      return `<button class="btn-add-card" data-codigo="${codEsc}" onclick="cambiarCantidad(this.dataset.codigo, 1)">+ Agregar</button>`;
+    }
+
+    return `
+      <div class="stepper">
+        <button type="button" data-codigo="${codEsc}" onclick="cambiarCantidad(this.dataset.codigo, -1)">−</button>
+        <input type="number" inputmode="numeric" min="0" value="${qty}"
+               data-codigo="${codEsc}" onchange="fijarCantidad(this.dataset.codigo, this.value)" />
+        <button type="button" data-codigo="${codEsc}" onclick="cambiarCantidad(this.dataset.codigo, 1)">+</button>
+      </div>
+    `;
+  }
+
+  function renderControlFamilia(it, qty) {
+    if (!mostrarPrecios || it.precio === null || it.precio === undefined) return '';
+    if (!puedePedirse(it)) {
+      return `<span style="font-size:0.7rem; color:#94a3b8; font-weight:700;">Sin stock</span>`;
+    }
+
+    const codEsc = escapeHtml(it.codigo);
+    if (qty <= 0) {
+      return `<button class="btn-add-mini" title="Agregar" data-codigo="${codEsc}" onclick="cambiarCantidad(this.dataset.codigo, 1)">+</button>`;
+    }
+
+    return `
+      <div class="stepper-mini">
+        <button type="button" data-codigo="${codEsc}" onclick="cambiarCantidad(this.dataset.codigo, -1)">−</button>
+        <input type="number" inputmode="numeric" min="0" value="${qty}"
+               data-codigo="${codEsc}" onchange="fijarCantidad(this.dataset.codigo, this.value)" />
+        <button type="button" data-codigo="${codEsc}" onclick="cambiarCantidad(this.dataset.codigo, 1)">+</button>
+      </div>
+    `;
+  }
+
+  function renderTarjetaIndividual(p) {
+    const { claseCuadro } = obtenerEstiloCuadro(p.cuadro);
+    const descLimpia = limpiarTextoVisual(p.descripcion);
+    const qty = carrito.get(String(p.codigo)) || 0;
+    const codEsc = escapeHtml(p.codigo);
+
+    const badgeUxb = (p.uxb && Number(p.uxb) > 1)
+      ? `<span class="uxb-tag">Bulto x${Number(p.uxb)}</span>`
+      : '';
+
+    const bloquePrecio = (mostrarPrecios && p.precio !== null && p.precio !== undefined)
+      ? `<div class="price">${formatearPrecio(p.precio)}</div>`
+      : '';
+
+    const bloqueCarrito = mostrarPrecios
+      ? `<div class="cart-ctrl" data-ctrl-codigo="${codEsc}">${renderControlIndividual(p, qty)}</div>`
+      : '';
+
+    return `
+      <article class="card ${claseCuadro} ${qty > 0 ? 'en-carrito' : ''}" data-card-codigo="${codEsc}">
+        ${renderCajaImagen(p.imagen, descLimpia)}
+        <div class="card-body">
+          <div class="code-row">
+            <span class="code-tag">Cód. ${codEsc}</span>
+            ${badgeUxb}
+          </div>
+          <div class="desc">${escapeHtml(descLimpia)}</div>
+          ${bloquePrecio}
+          ${bloqueCarrito}
+        </div>
+      </article>
+    `;
+  }
+
+  function renderTarjetaFamilia(grupo) {
+    const { claseCuadro } = obtenerEstiloCuadro(grupo.cuadro);
+    const filasHtml = grupo.items.map(it => {
+      const codEsc = escapeHtml(it.codigo);
+      const qty = carrito.get(String(it.codigo)) || 0;
+      const badgeUxb = (it.uxb && Number(it.uxb) > 1)
+        ? `<span class="fam-uxb">x${Number(it.uxb)}</span>`
+        : '';
+
+      const celdaPrecio = mostrarPrecios
+        ? `<td class="fam-price">${it.precio !== null && it.precio !== undefined ? formatearPrecio(it.precio) : ''}</td>`
+        : '';
+
+      const celdaCtrl = mostrarPrecios
+        ? `<td class="fam-ctrl" data-ctrl-fam-codigo="${codEsc}">${renderControlFamilia(it, qty)}</td>`
+        : '';
+
+      return `
+        <tr class="${qty > 0 ? 'en-carrito' : ''}" data-row-codigo="${codEsc}">
+          <td class="fam-code">${codEsc}</td>
+          <td class="fam-desc">${escapeHtml(limpiarTextoVisual(it.descripcion))}${badgeUxb}</td>
+          ${celdaPrecio}
+          ${celdaCtrl}
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <article class="card card-familia ${claseCuadro}">
+        ${renderCajaImagen(grupo.imagen, grupo.nombre)}
+        <div class="family-header">
+          <h3 class="family-title">${escapeHtml(grupo.nombre)}</h3>
+        </div>
+        <table class="family-list">
+          <tbody>${filasHtml}</tbody>
+        </table>
+      </article>
+    `;
+  }
+
+  // ==========================================
+  // 6. MODAL Y ENVÍO DE PEDIDO
+  // ==========================================
+  function abrirModalPedido() {
+    if (carrito.size === 0) return;
+    renderizarItemsModal();
+    document.getElementById('modalPedido').classList.add('abierto');
+  }
+
+  function cerrarModalPedido() {
+    document.getElementById('modalPedido').classList.remove('abierto');
+  }
+
+  function renderizarItemsModal() {
+    const cont = document.getElementById('listaItemsModal');
+    if (carrito.size === 0) {
+      cerrarModalPedido();
+      return;
+    }
+
+    let html = '';
+    carrito.forEach((cant, codigo) => {
+      const p = mapaProductos.get(codigo);
+      if (!p) return;
+      const codEsc = escapeHtml(codigo);
+      const desc = limpiarTextoVisual(p.descripcion);
+      const sub = Number(p.precio) * cant;
+
+      html += `
+        <div class="cart-item-row">
+          <div class="cart-item-info">
+            <div class="cart-item-title">${escapeHtml(desc)}</div>
+            <div class="cart-item-meta">Cód. ${codEsc} · Unit: ${formatearPrecio(p.precio)}</div>
+          </div>
+          <div class="cart-item-right">
+            <div class="stepper-mini">
+              <button type="button" data-codigo="${codEsc}" onclick="cambiarCantidad(this.dataset.codigo, -1)">−</button>
+              <input type="number" inputmode="numeric" min="0" value="${cant}"
+                     data-codigo="${codEsc}" onchange="fijarCantidad(this.dataset.codigo, this.value)" />
+              <button type="button" data-codigo="${codEsc}" onclick="cambiarCantidad(this.dataset.codigo, 1)">+</button>
+            </div>
+            <div class="cart-item-sub">${formatearPrecio(sub)}</div>
+            <button class="btn-remove-item" title="Quitar" data-codigo="${codEsc}" onclick="fijarCantidad(this.dataset.codigo, 0)">✕</button>
+          </div>
+        </div>
+      `;
+    });
+
+    cont.innerHTML = html;
+    const { totalPesos } = calcularResumenCarrito();
+    document.getElementById('modalTotalTexto').textContent = formatearPrecio(totalPesos);
+  }
+
+  function vaciarCarrito() {
+    if (!confirm('¿Vaciar todo el pedido actual?')) return;
+    const codigos = Array.from(carrito.keys());
+    carrito.clear();
+    guardarCarritoLocal();
+    codigos.forEach(c => sincronizarControlesProducto(c));
+    actualizarBarraCarrito();
+    cerrarModalPedido();
+  }
+
+  async function confirmarPedido() {
+    if (carrito.size === 0) return;
+
+    const nombre = document.getElementById('inputClienteNombre').value.trim();
+    const telefono = document.getElementById('inputClienteTel').value.trim();
+    const observaciones = document.getElementById('inputClienteObs').value.trim();
+
+    if (!nombre) {
+      mostrarToast('Ingresá tu nombre o comercio para enviar el pedido');
+      document.getElementById('inputClienteNombre').focus();
+      return;
+    }
+
+    const btn = document.getElementById('btnConfirmarPedido');
+    btn.disabled = true;
+    btn.textContent = 'Guardando pedido...';
+
+    const { totalPesos } = calcularResumenCarrito();
+    const itemsParaGuardar = [];
+
+    carrito.forEach((cant, codigo) => {
+      const p = mapaProductos.get(codigo);
+      if (!p) return;
+      const unit = Number(p.precio);
+      itemsParaGuardar.push({
+        codigo: String(p.codigo),
+        descripcion: limpiarTextoVisual(p.descripcion),
+        cantidad: cant,
+        precio_unitario: unit,
+        subtotal: unit * cant
+      });
+    });
+
+    // 1. Guardar cabecera en Supabase
+    const { data: pedidoCreado, error: errPedido } = await db
+      .from('pedidos')
+      .insert([{
+        catalogo: CATALOGO_FIJO,
+        codigo_link: CODIGO_LINK || null,
+        cliente_nombre: nombre,
+        cliente_telefono: telefono || null,
+        observaciones: observaciones || null,
+        total: totalPesos,
+        estado: 'Pendiente'
+      }])
+      .select('id')
+      .single();
+
+    if (errPedido) {
+      btn.disabled = false;
+      btn.textContent = 'Confirmar y enviar por WhatsApp';
+      mostrarToast('Error al registrar pedido: ' + errPedido.message);
+      return;
+    }
+
+    // 2. Guardar detalle de artículos
+    const rowsItems = itemsParaGuardar.map(it => ({
+      pedido_id: pedidoCreado.id,
+      ...it
+    }));
+
+    const { error: errItems } = await db
+      .from('pedido_items')
+      .insert(rowsItems);
+
+    if (errItems) {
+      btn.disabled = false;
+      btn.textContent = 'Confirmar y enviar por WhatsApp';
+      mostrarToast('Error al guardar ítems: ' + errItems.message);
+      return;
+    }
+
+    // 3. Recordar datos del cliente localmente
+    try {
+      localStorage.setItem(STORAGE_CLIENT_KEY, JSON.stringify({ nombre, telefono }));
+    } catch {}
+
+    // 4. Armar mensaje de WhatsApp
+    let lineas = [
+      `*NUEVO PEDIDO #${pedidoCreado.id} - ${CATALOGO_FIJO}*`,
+      `*Cliente:* ${nombre}`
+    ];
+    if (telefono) lineas.push(`*Tel:* ${telefono}`);
+    lineas.push('');
+
+    itemsParaGuardar.forEach(it => {
+      lineas.push(`• *${it.codigo}* - ${it.descripcion}`);
+      lineas.push(`  Cant: ${it.cantidad} x ${formatearPrecio(it.precio_unitario)} = *${formatearPrecio(it.subtotal)}*`);
+    });
+
+    lineas.push('');
+    lineas.push(`*TOTAL: ${formatearPrecio(totalPesos)}*`);
+    if (observaciones) {
+      lineas.push(`_Obs: ${observaciones}_`);
+    }
+
+    // 5. Limpiar carrito y abrir WhatsApp
+    const codigosLimpiar = Array.from(carrito.keys());
+    carrito.clear();
+    guardarCarritoLocal();
+    codigosLimpiar.forEach(c => sincronizarControlesProducto(c));
+    actualizarBarraCarrito();
+    cerrarModalPedido();
+
+    btn.disabled = false;
+    btn.textContent = 'Confirmar y enviar por WhatsApp';
+    mostrarToast(`Pedido #${pedidoCreado.id} registrado`);
+
+    const waUrl = `https://wa.me/${WHATSAPP_PEDIDOS}?text=${encodeURIComponent(lineas.join('\n'))}`;
+    window.open(waUrl, '_blank', 'noopener');
+  }
+
+  // ==========================================
+  // 7. UTILIDADES
+  // ==========================================
+  function limpiarTextoVisual(texto) {
+    return String(texto || '').replace(/\s*\*+\s*$/g, '').trim();
+  }
+
+  function renderCajaImagen(nombreArchivo, altTexto) {
+    const src = resolverRutaImagen(nombreArchivo);
+    if (!src) {
+      return `<div class="img-box"><div class="no-img">Sin imagen</div></div>`;
+    }
+    return `
+      <div class="img-box">
+        <img src="${escapeHtml(src)}" alt="${escapeHtml(altTexto || '')}" loading="lazy"
+             data-orig="${escapeHtml(nombreArchivo)}"
+             onerror="reintentarImagen(this)" />
+      </div>
+    `;
+  }
+
+  function reintentarImagen(img) {
+    const intento = Number(img.dataset.intento || 0);
+    const srcActual = img.getAttribute('src') || '';
+
+    if (intento === 0) {
+      img.dataset.intento = '1';
+      if (srcActual.endsWith('.JPG')) {
+        img.src = srcActual.slice(0, -4) + '.jpg';
+        return;
+      }
+      if (srcActual.endsWith('.jpg')) {
+        img.src = srcActual.slice(0, -4) + '.JPG';
+        return;
+      }
+    }
+
+    const nombre = img.dataset.orig || '';
+    img.parentElement.innerHTML = `<div class="no-img">Imagen no disponible<br><small>${escapeHtml(nombre)}</small></div>`;
+  }
+
+  function resolverRutaImagen(nombre) {
+    const limpio = (nombre || '').trim();
+    if (!limpio) return null;
+    if (/^https?:\/\//i.test(limpio)) return limpio;
+
+    const conExtension = /\.[a-z0-9]{2,5}$/i.test(limpio) ? limpio : `${limpio}.JPG`;
+    return `${IMG_FOLDER}${conExtension}`;
+  }
+
+  function obtenerEstiloCuadro(cuadroRaw) {
+    const val = (cuadroRaw || '').trim();
+    if (!val) return { claseCuadro: '' };
+
+    const slug = val.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-');
+
+    return { claseCuadro: `cuadro-${slug}` };
+  }
+
+  function formatearPrecio(valor) {
+    if (valor === null || valor === undefined || valor === '') return '';
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(valor);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  function cssEscape(str) {
+    return String(str ?? '').replace(/["\\]/g, '\\$&');
+  }
+
+  function mostrarToast(texto) {
+    const el = document.getElementById('toast');
+    el.textContent = texto;
+    el.classList.add('visible');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('visible'), 2600);
+  }
+
+  iniciar();
+</script>
+</body>
+</html>
