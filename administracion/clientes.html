@@ -198,9 +198,51 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       text-align: left;
-      padding: 10px 10px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
+    }
+
+    .th-sort {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 6px;
+      margin: -4px -6px;
+      font: inherit;
+      color: inherit;
+      text-transform: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .th-sort:hover {
+      background: #e2e8f0;
+      color: var(--primary);
+    }
+    .th-sort.activo {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: var(--accent-hover);
+    }
+    .sort-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 0.68rem;
+      line-height: 1;
+    }
+    .th-sort.activo .sort-icon {
+      background: var(--accent);
+      color: #fff;
     }
 
     td {
@@ -212,6 +254,18 @@
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: #f8fafc; }
     tr.inactivo td { opacity: 0.6; }
+
+    .cod-pill {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
 
     .cliente-nombre {
       font-weight: 700;
@@ -257,6 +311,22 @@
       color: #1d4ed8;
       border-radius: 6px;
       font-weight: 600;
+    }
+
+    .badge-cat-almacen {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+    .badge-cat-distribuidor {
+      background: #e0f2fe;
+      color: #075985;
+      border: 1px solid #bae6fd;
+    }
+    .badge-cat-mayorista {
+      background: #f3e8ff;
+      color: #6b21a8;
+      border: 1px solid #e9d5ff;
     }
 
     .acciones-box {
@@ -423,17 +493,47 @@
       <table>
         <thead>
           <tr>
-            <th>Cliente</th>
-            <th>Teléfono</th>
-            <th>Localidad / Domicilio</th>
-            <th>IVA / Documento</th>
-            <th>Estado</th>
+            <th>
+              <button type="button" class="th-sort" data-sort="codigo_cliente" onclick="ordenarPor('codigo_cliente')">
+                Cód. <span class="sort-icon">↕</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort activo" data-sort="nombre" onclick="ordenarPor('nombre')">
+                Cliente <span class="sort-icon">▲</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" data-sort="categoria" onclick="ordenarPor('categoria')">
+                Categoría <span class="sort-icon">↕</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" data-sort="telefono" onclick="ordenarPor('telefono')">
+                Teléfono <span class="sort-icon">↕</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" data-sort="localidad" onclick="ordenarPor('localidad')">
+                Localidad / Domicilio <span class="sort-icon">↕</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" data-sort="condicion_iva" onclick="ordenarPor('condicion_iva')">
+                IVA / Documento <span class="sort-icon">↕</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="th-sort" data-sort="activo" onclick="ordenarPor('activo')">
+                Estado <span class="sort-icon">↕</span>
+              </button>
+            </th>
             <th>Acciones</th>
           </tr>
         </thead>
         <tbody id="tbodyClientes">
           <tr>
-            <td colspan="6" style="text-align:center; padding:32px; color:#64748b;">Cargando...</td>
+            <td colspan="8" style="text-align:center; padding:32px; color:#64748b;">Cargando...</td>
           </tr>
         </tbody>
       </table>
@@ -450,9 +550,18 @@
 
       <form id="formCliente" onsubmit="guardarCliente(event)">
         <div class="modal-body">
-          <div class="field full">
+          <div class="field">
             <label for="fNombre">Nombre o Comercio *</label>
             <input type="text" id="fNombre" required />
+          </div>
+
+          <div class="field">
+            <label for="fCategoria">Categoría *</label>
+            <select id="fCategoria" required>
+              <option value="almacen">Almacén</option>
+              <option value="distribuidor">Distribuidor</option>
+              <option value="mayorista">Mayorista</option>
+            </select>
           </div>
 
           <div class="field">
@@ -542,34 +651,95 @@
 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  const CATEGORIAS_VALIDAS = {
+    almacen: { label: 'Almacén', clase: 'badge-cat-almacen' },
+    distribuidor: { label: 'Distribuidor', clase: 'badge-cat-distribuidor' },
+    mayorista: { label: 'Mayorista', clase: 'badge-cat-mayorista' }
+  };
+
   let clientes = [];
   let editandoId = null;
+  let sortCol = 'nombre';
+  let sortDir = 'asc';
 
   // ==========================================
   // 2. CARGA Y ORDENAMIENTO
   // ==========================================
-  function ordenarClientes() {
-    clientes.sort((a, b) =>
-      String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' })
-    );
+  function normalizarCategoria(cat) {
+    const val = String(cat || '').trim().toLowerCase();
+    if (val === 'distribuidor') return 'distribuidor';
+    if (val === 'mayorista' || val === 'mayorita') return 'mayorista';
+    return 'almacen';
+  }
+
+  function ordenarPor(columna) {
+    if (sortCol === columna) {
+      sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      sortCol = columna;
+      sortDir = 'asc';
+    }
+    actualizarBotonesOrden();
+    renderizarTabla();
+  }
+
+  function actualizarBotonesOrden() {
+    document.querySelectorAll('.th-sort').forEach(btn => {
+      const col = btn.dataset.sort;
+      const icon = btn.querySelector('.sort-icon');
+      if (col === sortCol) {
+        btn.classList.add('activo');
+        icon.textContent = sortDir === 'asc' ? '▲' : '▼';
+      } else {
+        btn.classList.remove('activo');
+        icon.textContent = '↕';
+      }
+    });
+  }
+
+  function compararClientes(a, b) {
+    const mult = sortDir === 'asc' ? 1 : -1;
+
+    if (sortCol === 'codigo_cliente') {
+      const na = Number(a.codigo_cliente) || 0;
+      const nb = Number(b.codigo_cliente) || 0;
+      return (na - nb) * mult;
+    }
+
+    if (sortCol === 'activo') {
+      const ba = a.activo ? 1 : 0;
+      const bb = b.activo ? 1 : 0;
+      if (ba !== bb) return (bb - ba) * mult;
+      return String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' });
+    }
+
+    if (sortCol === 'categoria') {
+      const la = CATEGORIAS_VALIDAS[normalizarCategoria(a.categoria)].label;
+      const lb = CATEGORIAS_VALIDAS[normalizarCategoria(b.categoria)].label;
+      return la.localeCompare(lb, 'es', { sensitivity: 'base' }) * mult;
+    }
+
+    const va = String(a[sortCol] || '');
+    const vb = String(b[sortCol] || '');
+    return va.localeCompare(vb, 'es', { sensitivity: 'base', numeric: true }) * mult;
   }
 
   async function iniciar() {
     const { data, error } = await db
       .from('clientes')
-      .select('id, nombre, tipo_identificacion, identificacion, condicion_iva, telefono, provincia, localidad, codigo_postal, domicilio, email, notas, activo, created_at')
+      .select('id, codigo_cliente, nombre, categoria, tipo_identificacion, identificacion, condicion_iva, telefono, provincia, localidad, codigo_postal, domicilio, email, notas, activo, created_at')
       .order('nombre', { ascending: true });
 
     if (error) {
       document.getElementById('estadoCarga').textContent = 'Error al cargar';
       document.getElementById('tbodyClientes').innerHTML =
-        `<tr><td colspan="6" style="color:#dc2626; padding:24px;">Error: ${escapeHtml(error.message)}</td></tr>`;
+        `<tr><td colspan="8" style="color:#dc2626; padding:24px;">Error: ${escapeHtml(error.message)}</td></tr>`;
       return;
     }
 
     clientes = data || [];
-    ordenarClientes();
     actualizarFiltroLocalidades();
+    actualizarBotonesOrden();
     renderizarTabla();
   }
 
@@ -610,22 +780,25 @@
       if (locFiltro && (c.localidad || '').trim().toLowerCase() !== locFiltro) return false;
 
       if (!texto) return true;
+      const catLabel = CATEGORIAS_VALIDAS[normalizarCategoria(c.categoria)].label.toLowerCase();
       return (
+        String(c.codigo_cliente || '').includes(texto) ||
         (c.nombre || '').toLowerCase().includes(texto) ||
+        catLabel.includes(texto) ||
         (c.telefono || '').toLowerCase().includes(texto) ||
         (c.localidad || '').toLowerCase().includes(texto) ||
         (c.domicilio || '').toLowerCase().includes(texto) ||
         (c.identificacion || '').toLowerCase().includes(texto) ||
         (c.notas || '').toLowerCase().includes(texto)
       );
-    });
+    }).sort(compararClientes);
 
     document.getElementById('estadoCarga').textContent = `${filtrados.length} cliente(s)`;
 
     if (!filtrados.length) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="6" style="text-align:center; padding:34px; color:#64748b;">
+          <td colspan="8" style="text-align:center; padding:34px; color:#64748b;">
             No se encontraron clientes con ese filtro.
           </td>
         </tr>`;
@@ -636,6 +809,9 @@
   }
 
   function renderFilaCliente(c) {
+    const catKey = normalizarCategoria(c.categoria);
+    const catInfo = CATEGORIAS_VALIDAS[catKey];
+
     const waUrl = construirLinkWhatsApp(c.telefono);
     const bloqueTel = c.telefono
       ? `<div class="tel-box">
@@ -663,8 +839,14 @@
     return `
       <tr class="${c.activo ? '' : 'inactivo'}">
         <td>
+          <span class="cod-pill">${c.codigo_cliente ? `#${escapeHtml(c.codigo_cliente)}` : '—'}</span>
+        </td>
+        <td>
           <div class="cliente-nombre">${escapeHtml(c.nombre)}</div>
           ${c.notas ? `<div class="cliente-sub">${escapeHtml(c.notas)}</div>` : ''}
+        </td>
+        <td>
+          <span class="badge ${catInfo.clase}">${escapeHtml(catInfo.label)}</span>
         </td>
         <td>${bloqueTel}</td>
         <td>${bloqueLugar}</td>
@@ -699,6 +881,7 @@
     editandoId = null;
     document.getElementById('modalTitulo').textContent = 'Nuevo cliente';
     document.getElementById('formCliente').reset();
+    document.getElementById('fCategoria').value = 'almacen';
     document.getElementById('fCondicionIva').value = 'Consumidor final';
     document.getElementById('fProvincia').value = 'Mendoza';
     document.getElementById('fActivo').checked = true;
@@ -711,8 +894,9 @@
     if (!c) return;
 
     editandoId = id;
-    document.getElementById('modalTitulo').textContent = 'Editar cliente';
+    document.getElementById('modalTitulo').textContent = `Editar cliente${c.codigo_cliente ? ` (#${c.codigo_cliente})` : ''}`;
     document.getElementById('fNombre').value = c.nombre || '';
+    document.getElementById('fCategoria').value = normalizarCategoria(c.categoria);
     document.getElementById('fTelefono').value = c.telefono || '';
     document.getElementById('fEmail').value = c.email || '';
     document.getElementById('fCondicionIva').value = c.condicion_iva || 'Consumidor final';
@@ -751,8 +935,11 @@
       return;
     }
 
+    const categoria = normalizarCategoria(document.getElementById('fCategoria').value);
+
     const payload = {
       nombre,
+      categoria,
       telefono: limpiarTexto(document.getElementById('fTelefono').value),
       email: limpiarTexto(document.getElementById('fEmail').value),
       condicion_iva: limpiarTexto(document.getElementById('fCondicionIva').value),
@@ -783,7 +970,6 @@
       }
 
       clientes.push(data);
-      ordenarClientes();
       actualizarFiltroLocalidades();
       cerrarModal();
       renderizarTabla();
@@ -804,7 +990,6 @@
 
       const idx = clientes.findIndex(x => x.id === editandoId);
       if (idx !== -1) clientes[idx] = data;
-      ordenarClientes();
       actualizarFiltroLocalidades();
       cerrarModal();
       renderizarTabla();
