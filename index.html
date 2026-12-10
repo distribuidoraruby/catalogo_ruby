@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tienda Virtual - Distribuidora Ruby</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    /* Tarjeta de bienvenida */
+    .welcome-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .welcome-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .welcome-sub {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .cat-badge {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Resumen de carrito activo */
+    .cart-banner {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 22px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+    }
+    .cart-banner.visible { display: flex; }
+    .cart-banner-info { display: flex; flex-direction: column; gap: 2px; }
+    .cart-banner-label { font-size: 0.8rem; color: #cbd5e1; }
+    .cart-banner-total { font-size: 1.1rem; font-weight: 800; }
+    .cart-banner-btn {
+      text-decoration: none;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .cart-banner-btn:hover { background: var(--accent-hover); }
+
+    /* Grilla de catálogos */
+    .section-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 12px 2px;
+    }
+    .catalogs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .catalog-card {
+      text-decoration: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+    .catalog-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
+    }
+    .catalog-name {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: 0.02em;
+    }
+    .catalog-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent);
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    /* Estados */
+    .state-box {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+    }
+    .state-box h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>DISTRIBUIDORA RUBY</h1>
+  </header>
+
+  <main id="contenedorPrincipal">
+    <div class="state-box">Validando acceso a la tienda...</div>
+  </main>
+
+<script>
+  const SUPABASE_URL = 'https://szxqtdakmcmkuqgwjnhd.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_p98_Nik0ZMavdTalBkmFfQ_njhe7ScS';
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let sesionCliente = null;
+
+  function obtenerCredencialAcceso() {
+    const params = new URLSearchParams(window.location.search);
+    const tokenUrl = (params.get('c') || '').trim();
+    const cliUrl = (params.get('cli') || '').trim();
+
+    if (tokenUrl) {
+      localStorage.setItem('ruby_cliente_token', tokenUrl);
+      return { tipo: 'token', valor: tokenUrl };
+    }
+    if (cliUrl && /^\d+$/.test(cliUrl)) {
+      localStorage.setItem('ruby_cliente_cli', cliUrl);
+      return { tipo: 'cli', valor: Number(cliUrl) };
+    }
+
+    const tokenGuardado = (localStorage.getItem('ruby_cliente_token') || '').trim();
+    if (tokenGuardado) return { tipo: 'token', valor: tokenGuardado };
+
+    const cliGuardado = (localStorage.getItem('ruby_cliente_cli') || '').trim();
+    if (cliGuardado && /^\d+$/.test(cliGuardado)) return { tipo: 'cli', valor: Number(cliGuardado) };
+
+    return null;
+  }
+
+  function armarQueryAcceso() {
+    if (!sesionCliente) return '';
+    if (sesionCliente.token) return `?c=${encodeURIComponent(sesionCliente.token)}`;
+    return `?cli=${encodeURIComponent(sesionCliente.codigo_cliente)}`;
+  }
+
+  async function iniciar() {
+    const cred = obtenerCredencialAcceso();
+    if (!cred) {
+      mostrarBloqueo(
+        'Acceso restringido',
+        'Necesitás ingresar mediante tu enlace personal de Distribuidora Ruby para ver los catálogos y precios.'
+      );
+      return;
+    }
+
+    const resSesion = cred.tipo === 'token'
+      ? await db.rpc('obtener_sesion_por_token', { p_token: cred.valor })
+      : await db.rpc('obtener_sesion_cliente', { p_codigo_cliente: cred.valor });
+
+    const fila = Array.isArray(resSesion.data) ? resSesion.data[0] : resSesion.data;
+
+    if (resSesion.error || !fila) {
+      mostrarBloqueo(
+        'Enlace inválido o inactivo',
+        'No pudimos validar tu cuenta de cliente. Solicitá un enlace actualizado a Distribuidora Ruby.'
+      );
+      return;
+    }
+
+    sesionCliente = {
+      codigo_cliente: fila.codigo_cliente,
+      nombre: fila.nombre,
+      categoria: fila.categoria,
+      catalogos: (fila.catalogos || []).map(c => String(c).trim().toUpperCase()).filter(Boolean),
+      token: cred.tipo === 'token' ? cred.valor : null
+    };
+
+    renderizarInicio();
+
+    window.addEventListener('pageshow', actualizarResumenCarrito);
+    window.addEventListener('storage', (e) => {
+      if (sesionCliente && e.key === `ruby_carrito_cli_${sesionCliente.codigo_cliente}`) {
+        actualizarResumenCarrito();
+      }
+    });
+  }
+
+  function renderizarInicio() {
+    const main = document.getElementById('contenedorPrincipal');
+    const query = armarQueryAcceso();
+
+    const tarjetasCatalogos = sesionCliente.catalogos.length
+      ? sesionCliente.catalogos.map(cat => {
+          const slug = cat.toLowerCase();
+          const href = `${slug}/${slug}.html${query}`;
+          return `
+            <a href="${escapeHtml(href)}" class="catalog-card">
+              <h2 class="catalog-name">Catálogo ${escapeHtml(cat)}</h2>
+              <div class="catalog-cta">
+                <span>Ingresar al catálogo</span>
+                <span>→</span>
+              </div>
+            </a>
+          `;
+        }).join('')
+      : `<div class="state-box">Tu cuenta aún no tiene catálogos habilitados.</div>`;
+
+    main.innerHTML = `
+      <section class="welcome-card">
+        <div>
+          <h2 class="welcome-title">Bienvenido, ${escapeHtml(sesionCliente.nombre)}</h2>
+          <p class="welcome-sub">Seleccioná un catálogo para ver productos y armar tu pedido.</p>
+        </div>
+        <span class="cat-badge">${escapeHtml(sesionCliente.categoria)}</span>
+      </section>
+
+      <div class="cart-banner" id="cartBanner">
+        <div class="cart-banner-info">
+          <span class="cart-banner-label" id="cartBannerUnits">0 unidades en tu pedido</span>
+          <span class="cart-banner-total" id="cartBannerTotal">$ 0</span>
+        </div>
+        <a href="carrito.html${escapeHtml(query)}" class="cart-banner-btn">Ver carrito →</a>
+      </div>
+
+      <h3 class="section-label">Catálogos disponibles</h3>
+      <div class="catalogs-grid">
+        ${tarjetasCatalogos}
+      </div>
+    `;
+
+    actualizarResumenCarrito();
+  }
+
+  function actualizarResumenCarrito() {
+    const banner = document.getElementById('cartBanner');
+    if (!banner || !sesionCliente) return;
+
+    let carrito = {};
+    try {
+      const raw = localStorage.getItem(`ruby_carrito_cli_${sesionCliente.codigo_cliente}`);
+      carrito = raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      carrito = {};
+    }
+
+    let totalUnidades = 0;
+    let totalImporte = 0;
+
+    Object.values(carrito || {}).forEach(it => {
+      const c = Number(it.cantidad) || 0;
+      const p = Math.round(Number(it.precio) || 0);
+      if (c > 0) {
+        totalUnidades += c;
+        totalImporte += c * p;
+      }
+    });
+
+    if (totalUnidades > 0) {
+      banner.classList.add('visible');
+      document.getElementById('cartBannerUnits').textContent =
+        `Tenés ${totalUnidades} ${totalUnidades === 1 ? 'unidad' : 'unidades'} en tu pedido`;
+      document.getElementById('cartBannerTotal').textContent = formatearPrecio(totalImporte);
+    } else {
+      banner.classList.remove('visible');
+    }
+  }
+
+  function mostrarBloqueo(titulo, mensaje) {
+    document.getElementById('contenedorPrincipal').innerHTML = `
+      <div class="state-box">
+        <h2>${escapeHtml(titulo)}</h2>
+        <p>${escapeHtml(mensaje)}</p>
+      </div>
+    `;
+  }
+
+  function formatearPrecio(valor) {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(Math.round(Number(valor) || 0));
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  iniciar();
+</script>
+</body>
+</html>
