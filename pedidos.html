@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Pedidos - Distribuidora Ruby</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --warn: #ea580c;
+      --dirty-bg: #fed7aa;
+      --wa: #16a34a;
+      --danger: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    header {
+      background: var(--primary);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-header {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #f8fafc;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-header:hover { background: rgba(255,255,255,0.22); }
+
+    main {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Login */
+    .login-box {
+      max-width: 380px;
+      margin: 48px auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(15,23,42,0.06);
+      text-align: center;
+    }
+    .login-box h2 { margin: 0 0 6px; font-size: 1.15rem; color: var(--primary); }
+    .login-box p { margin: 0 0 16px; font-size: 0.86rem; color: var(--muted); }
+    .login-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      text-align: center;
+      letter-spacing: 0.15em;
+      margin-bottom: 12px;
+    }
+    .login-box input:focus { outline: none; border-color: var(--accent); }
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+    .kpi-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .kpi-value.warn { color: #b45309; }
+    .kpi-value.danger { color: #b91c1c; }
+
+    /* Filtros */
+    .filters-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 680px) {
+      .filters-bar { grid-template-columns: 1fr; }
+    }
+    .filters-bar input,
+    .filters-bar select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      background: #fff;
+      color: var(--text);
+    }
+    .filters-bar input:focus,
+    .filters-bar select:focus { outline: none; border-color: var(--accent); }
+
+    /* Tabla de pedidos */
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      overflow: hidden;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.orders-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 820px;
+    }
+    .orders-table thead th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    .orders-table tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .orders-table tbody tr:last-child { border-bottom: none; }
+    .orders-table tbody tr:hover { background: #f8fafc; }
+    .orders-table tbody tr.row-dirty {
+      background: var(--dirty-bg) !important;
+      box-shadow: inset 4px 0 0 var(--warn);
+    }
+    .orders-table tbody tr.row-cancelado { opacity: 0.58; }
+
+    .orders-table td {
+      padding: 9px 10px;
+      vertical-align: middle;
+    }
+
+    /* Celdas específicas */
+    .col-id { white-space: nowrap; }
+    .id-num {
+      font-family: ui-monospace, Consolas, monospace;
+      font-weight: 800;
+      color: var(--accent);
+      font-size: 0.88rem;
+    }
+    .id-date {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .col-cliente { min-width: 170px; max-width: 240px; }
+    .cli-name {
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.25;
+    }
+    .cli-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+    .tag-cat {
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .link-tel {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--wa);
+      text-decoration: none;
+    }
+    .cli-obs-preview {
+      display: block;
+      font-size: 0.73rem;
+      color: #b45309;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .col-detalle { white-space: nowrap; }
+    .btn-detalle {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: var(--accent);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-detalle:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-detalle.parcial {
+      background: #fef3c7;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+    .btn-detalle.parcial:hover {
+      background: #d97706;
+      border-color: #d97706;
+      color: #fff;
+    }
+    .btn-detalle.completo {
+      background: #dcfce7;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+    .btn-detalle.completo:hover {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #fff;
+    }
+
+    .col-total { white-space: nowrap; }
+    .tot-amount {
+      font-weight: 800;
+      color: var(--primary);
+      font-size: 0.92rem;
+    }
+    .tot-sub {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+    .tot-sub.debe { color: #b91c1c; }
+    .tot-sub.ok { color: #15803d; }
+
+    /* Selects compactos con color según estado */
+    .cell-select {
+      padding: 5px 7px;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+      width: 132px;
+    }
+    .cell-select:focus { outline: none; border-color: var(--accent); }
+
+    .st-merc-pendiente { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .st-merc-entregada { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .st-merc-cancelado { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+
+    .st-pago-pendiente { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .st-pago-parcial   { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+    .st-pago-pagado    { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+
+    .partial-inline {
+      display: none;
+      margin-top: 5px;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .partial-inline.visible { display: flex; }
+    .partial-inline input {
+      width: 132px;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .partial-hint {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #b91c1c;
+    }
+    .partial-hint.ok { color: #15803d; }
+
+    .col-acciones { white-space: nowrap; }
+    .actions-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-save {
+      background: #e2e8f0;
+      color: #475569;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-save:hover:not(:disabled) { background: #cbd5e1; color: var(--primary); }
+    .btn-save.dirty {
+      background: var(--warn);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(234, 88, 12, 0.35);
+    }
+    .btn-save.dirty:hover:not(:disabled) { background: #c2410c; }
+    .btn-save:disabled { opacity: 0.6; cursor: wait; }
+
+    .btn-del {
+      background: transparent;
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-del:hover { background: #fee2e2; }
+
+    /* Modal de Detalle */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--card);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.3);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 16px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .modal-close {
+      background: rgba(255,255,255,0.14);
+      border: none;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.26); }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-client-info {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .modal-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+    .modal-items-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      min-width: 480px;
+    }
+    .modal-items-table th {
+      background: #f8fafc;
+      text-align: left;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .modal-items-table th.num,
+    .modal-items-table td.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .modal-items-table tbody tr {
+      border-bottom: 1px solid #f1f5f9;
+      transition: background 0.15s;
+    }
+    .modal-items-table tbody tr:last-child { border-bottom: none; }
+    .modal-items-table tbody tr.item-dirty {
+      background: var(--dirty-bg) !important;
+      box-shadow: inset 4px 0 0 var(--warn);
+    }
+    .modal-items-table td {
+      padding: 8px 8px;
+      vertical-align: middle;
+    }
+
+    .item-ent-select {
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+    }
+    .item-ent-pendiente { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .item-ent-entregado { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+
+    .modal-obs-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .modal-obs-group label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .modal-obs-group input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+
+    .modal-footer {
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .modal-total {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .modal-btns {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-modal-sec {
+      background: #e2e8f0;
+      color: var(--primary);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-modal-save {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-modal-save:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-modal-save.dirty {
+      background: var(--warn);
+      box-shadow: 0 2px 6px rgba(234, 88, 12, 0.35);
+    }
+    .btn-modal-save.dirty:hover:not(:disabled) { background: #c2410c; }
+    .btn-modal-save:disabled { opacity: 0.6; cursor: wait; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      z-index: 80;
+      display: none;
+    }
+    .toast.error { background: #991b1b; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <h1>PEDIDOS · DISTRIBUIDORA RUBY</h1>
+      <div class="header-actions" id="headerActions" style="display:none;">
+        <button type="button" class="btn-header" onclick="cargarPedidos()">↻ Actualizar</button>
+        <button type="button" class="btn-header" onclick="cerrarSesion()">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <main id="app"></main>
+
+  <!-- Modal para ver y marcar entrega por artículo -->
+  <div class="modal-backdrop" id="modalDetalle" onclick="if(event.target===this) cerrarModal()">
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+
+<script>
+  const SUPABASE_URL = 'https://szxqtdakmcmkuqgwjnhd.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_p98_Nik0ZMavdTalBkmFfQ_njhe7ScS';
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let adminPin = sessionStorage.getItem('ruby_admin_pin') || '';
+  let todosLosPedidos = [];
+  let pedidoModalId = null;
+
+  function iniciar() {
+    if (!adminPin) {
+      renderLogin();
+    } else {
+      cargarPedidos();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && pedidoModalId !== null) cerrarModal();
+    });
+  }
+
+  function renderLogin() {
+    document.getElementById('headerActions').style.display = 'none';
+    document.getElementById('app').innerHTML = `
+      <div class="login-box">
+        <h2>Acceso Administración</h2>
+        <p>Ingresá tu clave para ver y gestionar los pedidos.</p>
+        <form onsubmit="intentarLogin(event)">
+          <input type="password" id="inputPin" placeholder="••••" autocomplete="current-password" required />
+          <button type="submit" class="btn-primary" id="btnLogin">Ingresar</button>
+        </form>
+      </div>
+    `;
+    setTimeout(() => document.getElementById('inputPin')?.focus(), 50);
+  }
+
+  async function intentarLogin(e) {
+    e.preventDefault();
+    const pin = (document.getElementById('inputPin')?.value || '').trim();
+    if (!pin) return;
+
+    const btn = document.getElementById('btnLogin');
+    btn.disabled = true;
+    btn.textContent = 'Verificando...';
+
+    adminPin = pin;
+    const ok = await cargarPedidos(true);
+    if (ok) {
+      sessionStorage.setItem('ruby_admin_pin', pin);
+    } else {
+      adminPin = '';
+      btn.disabled = false;
+      btn.textContent = 'Ingresar';
+    }
+  }
+
+  function cerrarSesion() {
+    sessionStorage.removeItem('ruby_admin_pin');
+    adminPin = '';
+    todosLosPedidos = [];
+    renderLogin();
+  }
+
+  async function cargarPedidos(desdeLogin = false) {
+    const app = document.getElementById('app');
+    if (!desdeLogin) {
+      app.innerHTML = `<div class="empty-state">Cargando pedidos...</div>`;
+    }
+
+    const { data, error } = await db.rpc('admin_listar_pedidos', { p_pin: adminPin });
+
+    if (error) {
+      if (error.message && error.message.toLowerCase().includes('clave')) {
+        mostrarToast('Clave incorrecta', true);
+        if (!desdeLogin) cerrarSesion();
+      } else {
+        mostrarToast(`Error: ${error.message}`, true);
+      }
+      return false;
+    }
+
+    todosLosPedidos = Array.isArray(data) ? data : [];
+    document.getElementById('headerActions').style.display = 'flex';
+    renderVistaPrincipal();
+    return true;
+  }
+
+  function renderVistaPrincipal() {
+    const prevBusqueda = document.getElementById('filtroTexto')?.value || '';
+    const prevMerc = document.getElementById('filtroMercaderia')?.value || 'todos';
+    const prevPago = document.getElementById('filtroPago')?.value || 'todos';
+
+    document.getElementById('app').innerHTML = `
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="filters-bar">
+        <input type="search" id="filtroTexto" placeholder="Buscar cliente o # pedido..."
+               value="${escapeHtml(prevBusqueda)}" oninput="aplicarFiltros()" />
+
+        <select id="filtroMercaderia" onchange="aplicarFiltros()">
+          <option value="todos">Mercadería: Todos</option>
+          <option value="pendiente">Mercadería: Pendiente</option>
+          <option value="entregada">Mercadería: Entregada</option>
+          <option value="cancelado">Cancelados</option>
+        </select>
+
+        <select id="filtroPago" onchange="aplicarFiltros()">
+          <option value="todos">Pago: Todos</option>
+          <option value="con_saldo">Con saldo (Impago / Parcial)</option>
+          <option value="pendiente">Pago: Sin pagar</option>
+          <option value="parcial">Pago: Parcial</option>
+          <option value="pagado">Pago: Pagado</option>
+        </select>
+      </div>
+
+      <div id="contenedorTabla"></div>
+    `;
+
+    document.getElementById('filtroMercaderia').value = prevMerc;
+    document.getElementById('filtroPago').value = prevPago;
+
+    aplicarFiltros();
+  }
+
+  function aplicarFiltros() {
+    const texto = (document.getElementById('filtroTexto')?.value || '').trim().toLowerCase();
+    const fMerc = document.getElementById('filtroMercaderia')?.value || 'todos';
+    const fPago = document.getElementById('filtroPago')?.value || 'todos';
+
+    const activos = todosLosPedidos.filter(p => p.estado !== 'cancelado');
+    const cantPendientesEntrega = activos.filter(p => p.estado === 'pendiente').length;
+    const saldoTotalCobrar = activos.reduce((acc, p) => {
+      const tot = Number(p.total) || 0;
+      const pag = p.estado_pago === 'pagado' ? tot : (Number(p.monto_pagado) || 0);
+      return acc + Math.max(0, tot - pag);
+    }, 0);
+
+    const filtrados = todosLosPedidos.filter(p => {
+      if (fMerc !== 'todos' && p.estado !== fMerc) return false;
+
+      if (fPago === 'con_saldo') {
+        if (p.estado === 'cancelado' || p.estado_pago === 'pagado') return false;
+      } else if (fPago !== 'todos' && p.estado_pago !== fPago) {
+        return false;
+      }
+
+      if (texto) {
+        const idStr = `#${p.id}`;
+        const cliente = String(p.cliente_nombre || '').toLowerCase();
+        const obs = String(p.observaciones || '').toLowerCase();
+        if (!idStr.includes(texto) && !String(p.id).includes(texto) && !cliente.includes(texto) && !obs.includes(texto)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi-card">
+        <span class="kpi-label">Pendientes entrega</span>
+        <span class="kpi-value ${cantPendientesEntrega > 0 ? 'warn' : ''}">${cantPendientesEntrega}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Saldo a cobrar</span>
+        <span class="kpi-value ${saldoTotalCobrar > 0 ? 'danger' : ''}">${formatearPrecio(saldoTotalCobrar)}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Pedidos</span>
+        <span class="kpi-value">${filtrados.length} <span style="font-size:0.78rem;color:var(--muted);font-weight:600;">/ ${todosLosPedidos.length}</span></span>
+      </div>
+    `;
+
+    const contenedor = document.getElementById('contenedorTabla');
+    if (!filtrados.length) {
+      contenedor.innerHTML = `<div class="empty-state">No hay pedidos que coincidan con el filtro seleccionado.</div>`;
+      return;
+    }
+
+    contenedor.innerHTML = `
+      <div class="table-card">
+        <div class="table-wrap">
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Cliente</th>
+                <th>Detalle</th>
+                <th>Total</th>
+                <th>Mercadería</th>
+                <th>Pago</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtrados.map(renderFilaPedido).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFilaPedido(p) {
+    const total = Math.round(Number(p.total) || 0);
+    const pagado = p.estado_pago === 'pagado' ? total : Math.round(Number(p.monto_pagado) || 0);
+    const saldo = Math.max(0, total - pagado);
+
+    const items = Array.isArray(p.items) ? p.items : [];
+    const cantEntregados = items.filter(it => Boolean(it.entregado)).length;
+
+    let claseBotonDetalle = 'btn-detalle';
+    let textoBotonDetalle = `Ver (${items.length} ítems)`;
+    if (items.length > 0) {
+      if (cantEntregados === items.length) {
+        claseBotonDetalle += ' completo';
+        textoBotonDetalle = `Ver (${cantEntregados}/${items.length} ent.)`;
+      } else if (cantEntregados > 0) {
+        claseBotonDetalle += ' parcial';
+        textoBotonDetalle = `Ver (${cantEntregados}/${items.length} ent.)`;
+      }
+    }
+
+    const telLimpio = String(p.cliente_telefono || '').replace(/\D/g, '');
+    const linkWa = telLimpio
+      ? `https://wa.me/${telLimpio.startsWith('54') ? telLimpio : '549' + telLimpio}`
+      : '';
+
+    return `
+      <tr id="row-${p.id}" class="${p.estado === 'cancelado' ? 'row-cancelado' : ''}">
+        <td class="col-id">
+          <span class="id-num">#${p.id}</span>
+          <span class="id-date">${formatearFechaCorta(p.created_at)}</span>
+        </td>
+
+        <td class="col-cliente">
+          <div class="cli-name">${escapeHtml(p.cliente_nombre)}</div>
+          <div class="cli-meta">
+            ${p.catalogo ? `<span class="tag-cat">${escapeHtml(p.catalogo)}</span>` : ''}
+            ${p.cliente_telefono ? `<a href="${escapeHtml(linkWa)}" target="_blank" rel="noopener" class="link-tel">${escapeHtml(p.cliente_telefono)}</a>` : ''}
+          </div>
+          ${p.observaciones ? `<span class="cli-obs-preview" title="${escapeHtml(p.observaciones)}">Nota: ${escapeHtml(p.observaciones)}</span>` : ''}
+          <input type="hidden" id="obs-${p.id}" value="${escapeHtml(p.observaciones || '')}" />
+        </td>
+
+        <td class="col-detalle">
+          <button type="button" class="${claseBotonDetalle}" onclick="abrirDetalle(${p.id})" title="Ver y marcar artículos entregados">
+            ${textoBotonDetalle}
+          </button>
+        </td>
+
+        <td class="col-total">
+          <span class="tot-amount">${formatearPrecio(total)}</span>
+          ${p.estado !== 'cancelado' ? (
+            saldo === 0
+              ? `<span class="tot-sub ok">Saldado</span>`
+              : (pagado > 0
+                  ? `<span class="tot-sub debe">Resta ${formatearPrecio(saldo)}</span>`
+                  : `<span class="tot-sub debe">Impago</span>`)
+          ) : ''}
+        </td>
+
+        <td>
+          <select id="merc-${p.id}" class="cell-select st-merc-${escapeHtml(p.estado)}"
+                  onchange="alCambiarMercaderia(${p.id})">
+            <option value="pendiente" ${p.estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+            <option value="entregada" ${p.estado === 'entregada' ? 'selected' : ''}>Entregada</option>
+            <option value="cancelado" ${p.estado === 'cancelado' ? 'selected' : ''}>Cancelado</option>
+          </select>
+        </td>
+
+        <td>
+          <select id="pago-${p.id}" class="cell-select st-pago-${escapeHtml(p.estado_pago)}"
+                  onchange="alCambiarEstadoPago(${p.id}, ${total})">
+            <option value="pendiente" ${p.estado_pago === 'pendiente' ? 'selected' : ''}>Sin pagar</option>
+            <option value="parcial" ${p.estado_pago === 'parcial' ? 'selected' : ''}>Parcial</option>
+            <option value="pagado" ${p.estado_pago === 'pagado' ? 'selected' : ''}>Pagado</option>
+          </select>
+
+          <div class="partial-inline ${p.estado_pago === 'parcial' ? 'visible' : ''}" id="partial-box-${p.id}">
+            <input type="number" id="monto-${p.id}" min="0" step="100"
+                   placeholder="Abonado ($)"
+                   value="${pagado > 0 ? pagado : ''}"
+                   oninput="actualizarCalculoSaldo(${p.id}, ${total})" />
+            <span class="partial-hint ${saldo === 0 ? 'ok' : ''}" id="saldo-hint-${p.id}">
+              ${saldo > 0 ? `Falta ${formatearPrecio(saldo)}` : 'Cubierto 100%'}
+            </span>
+          </div>
+        </td>
+
+        <td class="col-acciones">
+          <div class="actions-wrap">
+            <button type="button" class="btn-save" id="btn-save-${p.id}" onclick="guardarCambiosPedido(${p.id}, ${total})">
+              Guardar
+            </button>
+            <button type="button" class="btn-del" title="Eliminar pedido" onclick="eliminarPedido(${p.id})">
+              ✕
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function marcarFilaModificada(id) {
+    document.getElementById(`row-${id}`)?.classList.add('row-dirty');
+    document.getElementById(`btn-save-${id}`)?.classList.add('dirty');
+  }
+
+  function alCambiarMercaderia(id) {
+    const sel = document.getElementById(`merc-${id}`);
+    sel.className = `cell-select st-merc-${sel.value}`;
+    marcarFilaModificada(id);
+  }
+
+  function alCambiarEstadoPago(id, total) {
+    const sel = document.getElementById(`pago-${id}`);
+    sel.className = `cell-select st-pago-${sel.value}`;
+
+    const partialBox = document.getElementById(`partial-box-${id}`);
+    const inputMonto = document.getElementById(`monto-${id}`);
+
+    if (sel.value === 'parcial') {
+      partialBox.classList.add('visible');
+      actualizarCalculoSaldo(id, total);
+      inputMonto.focus();
+    } else {
+      partialBox.classList.remove('visible');
+    }
+
+    marcarFilaModificada(id);
+  }
+
+  function actualizarCalculoSaldo(id, total) {
+    const abonado = Math.max(0, Math.round(Number(document.getElementById(`monto-${id}`).value) || 0));
+    const resta = Math.max(0, total - abonado);
+    const hint = document.getElementById(`saldo-hint-${id}`);
+    if (resta === 0 && abonado > 0) {
+      hint.textContent = 'Cubierto 100%';
+      hint.classList.add('ok');
+    } else {
+      hint.textContent = `Falta ${formatearPrecio(resta)}`;
+      hint.classList.remove('ok');
+    }
+    marcarFilaModificada(id);
+  }
+
+  /* Modal de Detalle por artículo */
+  function abrirDetalle(id) {
+    const p = todosLosPedidos.find(x => x.id === id);
+    if (!p) return;
+
+    pedidoModalId = id;
+    const total = Math.round(Number(p.total) || 0);
+    const items = Array.isArray(p.items) ? p.items : [];
+    const obsActual = document.getElementById(`obs-${id}`)?.value ?? (p.observaciones || '');
+
+    const filasItems = items.map(it => {
+      const ent = Boolean(it.entregado);
+      return `
+        <tr id="item-row-${it.id}" data-orig-ent="${ent ? '1' : '0'}">
+          <td class="num"><strong>${it.cantidad}</strong></td>
+          <td>${escapeHtml(it.descripcion)}</td>
+          <td class="num">${formatearPrecio(it.precio_unitario)}</td>
+          <td class="num"><strong>${formatearPrecio(it.subtotal)}</strong></td>
+          <td>
+            <select id="item-ent-${it.id}"
+                    class="item-ent-select ${ent ? 'item-ent-entregado' : 'item-ent-pendiente'}"
+                    onchange="alCambiarEntregaItem(${it.id})">
+              <option value="0" ${!ent ? 'selected' : ''}>Pendiente</option>
+              <option value="1" ${ent ? 'selected' : ''}>Entregado</option>
+            </select>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    document.getElementById('modalBox').innerHTML = `
+      <div class="modal-header">
+        <h3>Detalle Pedido #${p.id}</h3>
+        <button type="button" class="modal-close" onclick="cerrarModal()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-client-info">
+          <div><strong>Cliente:</strong> ${escapeHtml(p.cliente_nombre)}</div>
+          <div><strong>Fecha:</strong> ${formatearFechaHora(p.created_at)}${p.catalogo ? ` · <strong>Catálogo:</strong> ${escapeHtml(p.catalogo)}` : ''}</div>
+          ${p.cliente_telefono ? `<div><strong>Teléfono:</strong> ${escapeHtml(p.cliente_telefono)}</div>` : ''}
+        </div>
+
+        <div class="modal-table-wrap">
+          <table class="modal-items-table">
+            <thead>
+              <tr>
+                <th class="num">Cant.</th>
+                <th>Artículo</th>
+                <th class="num">P. Unit.</th>
+                <th class="num">Subtotal</th>
+                <th>Entrega</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filasItems || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">Sin artículos registrados</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="modal-obs-group">
+          <label for="modalObsInput">Observaciones / Notas</label>
+          <input type="text" id="modalObsInput" data-orig-obs="${escapeHtml(obsActual)}"
+                 value="${escapeHtml(obsActual)}"
+                 placeholder="Agregar nota del pedido..."
+                 oninput="verificarCambiosModal()" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="modal-total">Total: ${formatearPrecio(total)}</span>
+        <div class="modal-btns">
+          <button type="button" class="btn-modal-sec" onclick="cerrarModal()">Cerrar</button>
+          <button type="button" class="btn-modal-save" id="btnModalSave" onclick="guardarDetalleModal(${p.id})">
+            Guardar cambios
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('modalDetalle').classList.add('open');
+  }
+
+  function alCambiarEntregaItem(itemId) {
+    const tr = document.getElementById(`item-row-${itemId}`);
+    const sel = document.getElementById(`item-ent-${itemId}`);
+    if (!tr || !sel) return;
+
+    const esEntregado = sel.value === '1';
+    sel.className = `item-ent-select ${esEntregado ? 'item-ent-entregado' : 'item-ent-pendiente'}`;
+
+    const orig = tr.getAttribute('data-orig-ent');
+    tr.classList.toggle('item-dirty', sel.value !== orig);
+
+    verificarCambiosModal();
+  }
+
+  function verificarCambiosModal() {
+    const hayItemsModificados = document.querySelectorAll('#modalBox tr.item-dirty').length > 0;
+    const obsInput = document.getElementById('modalObsInput');
+    const obsCambiada = obsInput ? (obsInput.value !== obsInput.getAttribute('data-orig-obs')) : false;
+
+    const btn = document.getElementById('btnModalSave');
+    if (btn) {
+      btn.classList.toggle('dirty', hayItemsModificados || obsCambiada);
+    }
+  }
+
+  function cerrarModal() {
+    pedidoModalId = null;
+    document.getElementById('modalDetalle').classList.remove('open');
+  }
+
+  async function guardarDetalleModal(pedidoId) {
+    const p = todosLosPedidos.find(x => x.id === pedidoId);
+    if (!p) return;
+
+    const items = Array.isArray(p.items) ? p.items : [];
+    const payloadItems = items.map(it => {
+      const sel = document.getElementById(`item-ent-${it.id}`);
+      const ent = sel ? sel.value === '1' : Boolean(it.entregado);
+      return { id: it.id, entregado: ent };
+    });
+
+    const nuevaObs = document.getElementById('modalObsInput')?.value ?? '';
+    const btn = document.getElementById('btnModalSave');
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+
+    const { data: nuevoEstado, error } = await db.rpc('admin_actualizar_detalle_pedido', {
+      p_pin: adminPin,
+      p_pedido_id: pedidoId,
+      p_items: payloadItems,
+      p_observaciones: nuevaObs
+    });
+
+    if (error) {
+      btn.disabled = false;
+      btn.textContent = 'Guardar cambios';
+      mostrarToast(`Error: ${error.message}`, true);
+      return;
+    }
+
+    // Actualizar datos en memoria
+    payloadItems.forEach(upd => {
+      const itemMem = p.items.find(x => x.id === upd.id);
+      if (itemMem) itemMem.entregado = upd.entregado;
+    });
+    if (nuevoEstado) p.estado = nuevoEstado;
+    p.observaciones = nuevaObs.trim() || null;
+
+    cerrarModal();
+    aplicarFiltros();
+    mostrarToast(`Detalle del Pedido #${pedidoId} guardado`);
+  }
+
+  async function guardarCambiosPedido(id, total) {
+    const estado = document.getElementById(`merc-${id}`).value;
+    let estadoPago = document.getElementById(`pago-${id}`).value;
+    const obs = document.getElementById(`obs-${id}`)?.value || '';
+
+    let montoPagado = 0;
+    if (estadoPago === 'pagado') {
+      montoPagado = total;
+    } else if (estadoPago === 'parcial') {
+      montoPagado = Math.max(0, Math.round(Number(document.getElementById(`monto-${id}`).value) || 0));
+      if (montoPagado >= total) {
+        estadoPago = 'pagado';
+        montoPagado = total;
+      } else if (montoPagado === 0) {
+        estadoPago = 'pendiente';
+      }
+    }
+
+    const btn = document.getElementById(`btn-save-${id}`);
+    btn.disabled = true;
+    btn.textContent = '...';
+
+    const { error } = await db.rpc('admin_actualizar_pedido', {
+      p_pin: adminPin,
+      p_pedido_id: id,
+      p_estado: estado,
+      p_estado_pago: estadoPago,
+      p_monto_pagado: montoPagado,
+      p_observaciones: obs
+    });
+
+    if (error) {
+      btn.disabled = false;
+      btn.textContent = 'Guardar';
+      mostrarToast(`Error al guardar: ${error.message}`, true);
+      return;
+    }
+
+    const idx = todosLosPedidos.findIndex(x => x.id === id);
+    if (idx !== -1) {
+      todosLosPedidos[idx].estado = estado;
+      todosLosPedidos[idx].estado_pago = estadoPago;
+      todosLosPedidos[idx].monto_pagado = montoPagado;
+      todosLosPedidos[idx].observaciones = obs.trim() || null;
+
+      if (Array.isArray(todosLosPedidos[idx].items)) {
+        if (estado === 'entregada') {
+          todosLosPedidos[idx].items.forEach(it => { it.entregado = true; });
+        } else if (estado === 'pendiente' && todosLosPedidos[idx].items.every(it => it.entregado)) {
+          todosLosPedidos[idx].items.forEach(it => { it.entregado = false; });
+        }
+      }
+    }
+
+    aplicarFiltros();
+    mostrarToast(`Pedido #${id} guardado`);
+  }
+
+  async function eliminarPedido(id) {
+    if (!confirm(`¿Eliminar el Pedido #${id}? Esta acción no se puede deshacer.`)) return;
+
+    const { error } = await db.rpc('admin_eliminar_pedido', {
+      p_pin: adminPin,
+      p_pedido_id: id
+    });
+
+    if (error) {
+      mostrarToast(`Error: ${error.message}`, true);
+      return;
+    }
+
+    todosLosPedidos = todosLosPedidos.filter(p => p.id !== id);
+    aplicarFiltros();
+    mostrarToast(`Pedido #${id} eliminado`);
+  }
+
+  function formatearPrecio(valor) {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(Math.round(Number(valor) || 0));
+  }
+
+  function formatearFechaCorta(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' +
+           d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function formatearFechaHora(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' · ' +
+           d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function mostrarToast(texto, esError = false) {
+    const el = document.getElementById('toast');
+    el.textContent = texto;
+    el.classList.toggle('error', esError);
+    el.style.display = 'block';
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  iniciar();
+</script>
+</body>
+</html>
